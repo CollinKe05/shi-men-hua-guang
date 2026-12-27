@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#edf0eb">
+<title>石门中学 · 黄岐本部 | 三维校园</title>
+<style>__CSS__</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<defs>
+<symbol id="i-gate" viewBox="0 0 32 32"><path d="M2 26h28M3 25v-9h5m16 0h5v9M8 25V8h16v17M10 25V14h12v11M14 25V14m4 0v11M10 7v2m4-2v2m4-2v2m4-2v2M10 11h12M5.6 19v3m20.8-3v3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-over" viewBox="0 0 24 24"><path d="M3 8 12 3l9 5v9l-9 5-9-5ZM3 8l9 5 9-5M12 13v9"/></symbol>
+<symbol id="i-flat" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></symbol>
+<symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="1.8"/><path d="m6 12 2-4 4-1 3 4 4 1M12 7l-2 7 5 2 1 6m-6-8-1 4-4 4"/></symbol>
+<symbol id="i-tour" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5Z"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11s-7-6-7-11a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.35"/></symbol>
+<symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 16v6m-4-6c-5 0-5-6-2-7 0-8 12-8 12 0 3 1 3 7-2 7Z"/></symbol>
+<symbol id="i-label" viewBox="0 0 24 24"><path d="M4 4h10l7 7-10 10-7-7Z"/><circle cx="9" cy="9" r="1.2"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.6"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="2"/></symbol>
+</defs></svg>
+<main id="stage">
+ <div id="map"></div>
+ <svg id="traces" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" hidden></svg>
+ <div id="labels"></div>
+ <div id="views" class="surface">
+  <button data-mode="over" class="on" title="恢复全校视角 (H)"><svg><use href="#i-over"/></svg>鸟瞰</button>
+  <button data-mode="flat" title="切换到正北朝上的正交图 (M)"><svg><use href="#i-flat"/></svg>平面</button>
+  <button data-mode="walk" title="地面视角，拖动环顾，用 WASD 移动"><svg><use href="#i-walk"/></svg>漫游</button>
+ </div>
+ <section id="alignment" hidden>
+  <button id="traceToggle" class="surface" aria-pressed="false"><svg><use href="#i-flat"/></svg><span>叠加原始地图轮廓</span></button>
+  <div id="traceKey" class="surface" hidden><span>地图建筑</span><span>原始校界</span></div>
+ </section>
+ <button id="menu" class="surface icon" aria-label="展开或收起目录" title="校园目录"><svg><use href="#i-menu"/></svg></button>
+ <button id="compass" class="surface" title="回到正北朝上" aria-label="回到正北朝上">
+  <div id="dial"><span>北</span><svg viewBox="0 0 24 24"><path d="M12 1 18 14 12 11 6 14Z" fill="#bd583b"/><path d="M12 23 18 14 12 16 6 14Z" fill="#79948a"/></svg></div>
+ </button>
+ <div id="tools" class="surface">
+  <button id="toggleLabels" class="on icon" title="地标名称 (L)" aria-label="地标名称" aria-pressed="true"><svg><use href="#i-label"/></svg></button>
+  <button id="toggleTrees" class="on icon" title="显示或隐藏植被 (T)" aria-label="植被" aria-pressed="true"><svg><use href="#i-tree"/></svg></button>
+  <button id="toggleSun" class="icon" title="切换晨光或日光" aria-label="切换光照" aria-pressed="false"><svg><use href="#i-sun"/></svg></button>
+  <hr>
+  <button id="zoomIn" class="icon" title="放大" aria-label="放大"><svg><use href="#i-plus"/></svg></button>
+  <button id="zoomOut" class="icon" title="缩小" aria-label="缩小"><svg><use href="#i-minus"/></svg></button>
+  <hr>
+  <button id="save" class="icon" title="保存当前视角的图片" aria-label="保存视角"><svg><use href="#i-save"/></svg></button>
+ </div>
+ <section id="focus" class="surface" hidden>
+  <div class="row"><span id="cat"></span><h2 id="current"></h2><button id="dismiss" class="icon" aria-label="取消选择"><svg><use href="#i-close"/></svg></button></div>
+  <p id="desc"></p>
+  <div class="row pair"><button id="closeup"><svg><use href="#i-locate"/></svg>近看</button><button id="next">下一处<svg><use href="#i-next"/></svg></button></div>
+ </section>
+ <div id="status"><span class="mouse">拖动旋转　滚轮缩放　右键平移　双击定位</span><span class="touch">单指旋转　双指缩放或平移</span></div>
+ <div id="scale"><output></output><div></div></div>
+ <div id="walkpad" hidden><button data-key="KeyW">↑</button><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button></div>
+ <div id="hint" class="surface" hidden></div>
+ <div id="load"><div class="loading-wheel"></div><strong>正在展开校园模型</strong><span id="progress">读取本地文件</span></div>
+</main>
+<aside id="panel" class="surface">
+ <header>
+  <div class="brand"><svg><use href="#i-gate"/></svg></div>
+  <div><h1>石门中学</h1><div class="place">佛山 · 黄岐本部</div></div>
+  <button id="fold" class="icon" title="收起导览" aria-label="收起导览"><svg><use href="#i-menu"/></svg></button>
+ </header>
+ <div id="controls">
+  <button id="tour"><svg><use href="#i-tour"/></svg><span>导览全校</span><small>12 站</small></button>
+  <label id="searchLine"><svg><use href="#i-search"/></svg><input type="search" id="query" placeholder="搜索楼栋、景点或球场" autocomplete="off" aria-label="搜索地标"></label>
+  <nav id="filters"></nav>
+ </div>
+ <div id="count"></div>
+ <div id="list"></div>
+ <footer>
+  <button id="information"><svg><use href="#i-info"/></svg>2024 版参考模型 · 资料与精度</button>
+  <div>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap 贡献者</a> · ODbL</div>
+ </footer>
+</aside>
+<dialog id="about">
+ <div class="row"><h2>模型说明</h2><button class="icon" id="closeInfo" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+ <p>范围为佛山市南海区石门中学黄岐本部，包括主校区、跨中北路宿舍区、洪湖路以南的飞鸿楼与运动场。</p>
+ <p>楼名和布局以 2024 年校友日导览图为基准，参照公开地图、航拍和多个年份的照片。模型按米建立，楼高、立面开间、绿化、桥梁及部分平面按影像推定，未复原室内。仅适合外观展示和建模参考。</p>
+ <p>平面视图可叠加 OpenStreetMap 原始建筑和校界。地图把个别楼群合成一个面，也漏掉了中部院落。模型按导览图与影像补齐，叠加层保留地图原始形状。</p>
+ <h3>浏览操作</h3>
+ <p>可点击地标、双击场景中的位置或从目录选择楼栋。漫游时拖动转头，按 W A S D 前后左右移动，Q E 升降。漫游可以穿过物体。按 H 回到全校，M 查看平面，L 切换地标，T 切换植被。</p>
+ <p>地图数据 © OpenStreetMap 贡献者，遵循 ODbL 1.0。浏览器使用 Three.js，MIT 许可。模型内没有在线底图、音频或外部依赖。资料列表和编辑方法见随附说明。</p>
+</dialog>
+<script id="points" type="application/json">__POINTS__</script>
+<script id="osmData" type="application/json">__OSM__</script>
+<script id="binary" type="text/plain">__GLB__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>

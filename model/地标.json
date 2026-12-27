@@ -1,0 +1,604 @@
+[
+  {
+    "name": "钟麟湖",
+    "position": [
+      76,
+      1.6,
+      -36
+    ],
+    "category": "景观",
+    "brief": "教学区和生活区之间的弧形水面，湖岸线依照俯视图勾绘。",
+    "distance": 132,
+    "bearing": 103,
+    "elev": 34,
+    "priority": 2
+  },
+  {
+    "name": "400 米田径场",
+    "position": [
+      -47.35,
+      1,
+      -147.35
+    ],
+    "category": "运动",
+    "brief": "红色环形跑道，中央足球场与西侧主席台。按标准 400 米跑道近似放样。",
+    "distance": 212,
+    "bearing": 122,
+    "elev": 49,
+    "priority": 0
+  },
+  {
+    "name": "300 米田径场",
+    "position": [
+      -89,
+      1,
+      225
+    ],
+    "category": "运动",
+    "brief": "洪湖路以南，飞鸿楼南侧的蓝色环道与小足球场。",
+    "distance": 197,
+    "bearing": 155,
+    "elev": 48,
+    "priority": 0
+  },
+  {
+    "name": "南区篮球场",
+    "position": [
+      -149,
+      2,
+      202
+    ],
+    "category": "运动",
+    "brief": "两列三排篮球场，紧邻蓝色跑道。",
+    "distance": 115,
+    "bearing": 260,
+    "elev": 47,
+    "priority": 2
+  },
+  {
+    "name": "东区篮球场",
+    "position": [
+      150,
+      2,
+      41
+    ],
+    "category": "运动",
+    "brief": "芝庭堂以东的林荫球场。",
+    "distance": 110,
+    "bearing": 110,
+    "elev": 43,
+    "priority": 1
+  },
+  {
+    "name": "石门校门",
+    "position": [
+      136.12,
+      9.82,
+      -214.38
+    ],
+    "category": "地标",
+    "brief": "北环路入口。依正面与侧面照片复原三孔门洞、题字、檐部竖纹和两翼门房。",
+    "distance": 40,
+    "bearing": 45,
+    "elev": 11,
+    "priority": 0
+  },
+  {
+    "name": "四友图书馆",
+    "position": [
+      76.5,
+      11.95,
+      -152.4
+    ],
+    "category": "地标",
+    "brief": "红砖馆舍与四柱门廊，门楣题字按照片从右往左读。现作校史展示空间。",
+    "distance": 34,
+    "bearing": 44,
+    "elev": 14,
+    "priority": 0
+  },
+  {
+    "name": "七彩广场",
+    "position": [
+      113.24,
+      0.85,
+      -190.6
+    ],
+    "category": "景观",
+    "brief": "校门向西南通往老图书馆的林荫中轴，铺地、花坛和行道树按航拍推定。",
+    "distance": 91,
+    "bearing": 43,
+    "elev": 42,
+    "priority": 1
+  },
+  {
+    "name": "广场雕塑",
+    "position": [
+      93.35,
+      7.45,
+      -169.91
+    ],
+    "category": "地标",
+    "brief": "银色曲面雕塑，轮廓依图书馆正面的照片近似塑形。",
+    "distance": 19,
+    "bearing": 42,
+    "elev": 13,
+    "priority": 2
+  },
+  {
+    "name": "办公楼",
+    "position": [
+      82.31,
+      21.66,
+      -232.01
+    ],
+    "category": "教学",
+    "brief": "位于广场西北，中央天窗和屋顶平台依据卫星俯视和航拍恢复。",
+    "distance": 96,
+    "bearing": 81,
+    "elev": 34,
+    "priority": 1
+  },
+  {
+    "name": "冯志强体艺楼",
+    "position": [
+      36.92,
+      16.45,
+      -212.95
+    ],
+    "category": "教学",
+    "brief": "大跨体育馆，位置和屋面轮廓依地图与航拍。室内泳池与球馆未展开。",
+    "distance": 103,
+    "bearing": 235,
+    "elev": 28,
+    "priority": 1
+  },
+  {
+    "name": "科学楼",
+    "position": [
+      158.6,
+      27.65,
+      -141.97
+    ],
+    "category": "教学",
+    "brief": "东北侧围合式实验楼，保留中庭、角部楼梯塔和屋顶弧梁。",
+    "distance": 140,
+    "bearing": 122,
+    "elev": 31,
+    "priority": 0
+  },
+  {
+    "name": "天佑楼",
+    "position": [
+      62.03,
+      26.73,
+      -110
+    ],
+    "category": "教学",
+    "brief": "红砖教学组团北翼，两段错动的长楼与教学楼题匾。",
+    "distance": 94,
+    "bearing": 343,
+    "elev": 27,
+    "priority": 1
+  },
+  {
+    "name": "有为楼",
+    "position": [
+      51,
+      22.9,
+      -79.98
+    ],
+    "category": "教学",
+    "brief": "玉泉南侧的斜向教学翼，与天佑楼通过连廊衔接。",
+    "distance": 88,
+    "bearing": 180,
+    "elev": 25,
+    "priority": 1
+  },
+  {
+    "name": "文叙楼",
+    "position": [
+      118,
+      28.7,
+      -86
+    ],
+    "category": "教学",
+    "brief": "玉泉东翼，折向湖边的红砖立面、阶梯转角和楼顶白框校徽。",
+    "distance": 114,
+    "bearing": 145,
+    "elev": 29,
+    "priority": 0
+  },
+  {
+    "name": "1 号楼",
+    "position": [
+      -118.86,
+      24.54,
+      -181.9
+    ],
+    "category": "生活",
+    "brief": "主场西北侧宿舍，北端向东弯折。",
+    "distance": 96,
+    "bearing": 100,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "2 号楼",
+    "position": [
+      -116.47,
+      24.54,
+      -132.48
+    ],
+    "category": "生活",
+    "brief": "主场西侧，白色外廊与屋面水箱组。",
+    "distance": 70,
+    "bearing": 100,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "3 号楼",
+    "position": [
+      -137.37,
+      24.54,
+      -82.81
+    ],
+    "category": "生活",
+    "brief": "主场西侧南段，向西通往跨中北路天桥。",
+    "distance": 112,
+    "bearing": 101,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "4 号楼",
+    "position": [
+      -95.52,
+      24.54,
+      -50.97
+    ],
+    "category": "生活",
+    "brief": "主场南侧长条学生公寓，首层医务室等采用整体外壳表示。",
+    "distance": 101,
+    "bearing": 10,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "学生宿舍 A",
+    "position": [
+      -117.96,
+      21.25,
+      -24.19
+    ],
+    "category": "生活",
+    "brief": "位于四号楼与国际课程中心之间。按屋顶分为主翼和两处折翼。",
+    "distance": 101,
+    "bearing": 183,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "高一宿舍区",
+    "position": [
+      -190.38,
+      21.9,
+      -92.7
+    ],
+    "category": "生活",
+    "brief": "中北路以西的 U 形宿舍和北侧球场。地图标注六层，通过跨路天桥连接主区。",
+    "distance": 150,
+    "bearing": 66,
+    "elev": 31,
+    "priority": 0
+  },
+  {
+    "name": "群英楼",
+    "position": [
+      -64.36,
+      21.25,
+      -14.34
+    ],
+    "category": "生活",
+    "brief": "宿舍 A 东侧的独立公寓，按导览图与屋顶推定。",
+    "distance": 70,
+    "bearing": 179,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "荟萃楼",
+    "position": [
+      -45.44,
+      21.25,
+      -41.97
+    ],
+    "category": "生活",
+    "brief": "四号楼东端，楼名按低分辨率导览图辨读，待核。",
+    "distance": 70,
+    "bearing": 190,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "8 号楼",
+    "position": [
+      3.2,
+      21.25,
+      -45.1
+    ],
+    "category": "生活",
+    "brief": "中部休闲区北侧，尺度按卫星图估计。",
+    "distance": 70,
+    "bearing": 8,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "10 号楼",
+    "position": [
+      -15.44,
+      21.25,
+      -7.67
+    ],
+    "category": "生活",
+    "brief": "中部教师宿舍，图上可见平面位置，层高与背立面为推定值。",
+    "distance": 74,
+    "bearing": 189,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "11 号楼",
+    "position": [
+      -18.31,
+      21.25,
+      19.77
+    ],
+    "category": "生活",
+    "brief": "中部教师宿舍，图上可见平面位置，层高与背立面为推定值。",
+    "distance": 70,
+    "bearing": 189,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "12 号楼",
+    "position": [
+      -26.77,
+      21.25,
+      45.9
+    ],
+    "category": "生活",
+    "brief": "中部教师宿舍，图上可见平面位置，层高与背立面为推定值。",
+    "distance": 70,
+    "bearing": 189,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "13 号楼",
+    "position": [
+      35.41,
+      21.25,
+      -13.12
+    ],
+    "category": "生活",
+    "brief": "中部教师宿舍，图上可见平面位置，层高与背立面为推定值。",
+    "distance": 70,
+    "bearing": 189,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "精英楼",
+    "position": [
+      37.16,
+      24.54,
+      7.37
+    ],
+    "category": "生活",
+    "brief": "湖畔羽毛球场西侧的折角公寓，楼名按导览图辨读，待核。",
+    "distance": 70,
+    "bearing": 8,
+    "elev": 26,
+    "priority": 2
+  },
+  {
+    "name": "国际课程中心",
+    "position": [
+      -143.15,
+      19.72,
+      53.45
+    ],
+    "category": "教学",
+    "brief": "西南角临近大门。地图标注五层，用途按校友日导览图更新。",
+    "distance": 64,
+    "bearing": 182,
+    "elev": 25,
+    "priority": 1
+  },
+  {
+    "name": "启沅楼",
+    "position": [
+      -79.31,
+      24.46,
+      16.64
+    ],
+    "category": "教学",
+    "brief": "六层蓝白围廊与弧形门厅，中庭有清泉鱼池。楼层取自地图，门厅方向与层高按影像推定。",
+    "distance": 112,
+    "bearing": 81,
+    "elev": 33,
+    "priority": 0
+  },
+  {
+    "name": "芝庭堂",
+    "position": [
+      89.1,
+      23.01,
+      52.42
+    ],
+    "category": "生活",
+    "brief": "湖东南侧的饭堂，按地图折线做出转角立面、低层开廊和屋顶光伏阵列。",
+    "distance": 123,
+    "bearing": 327,
+    "elev": 25,
+    "priority": 0
+  },
+  {
+    "name": "飞鸿楼",
+    "position": [
+      -109.95,
+      23.01,
+      145.64
+    ],
+    "category": "教学",
+    "brief": "洪湖路南侧，底层架空、蓝绿色窗带和两端折翼。屋顶与窗格按俯视及球场照片还原。",
+    "distance": 136,
+    "bearing": 169,
+    "elev": 27,
+    "priority": 0
+  },
+  {
+    "name": "状元桥",
+    "position": [
+      87.74,
+      7.11,
+      -37.51
+    ],
+    "category": "地标",
+    "brief": "白色单拱跨越钟麟湖，向东分出弧形扇阶，南段接芝庭堂二层。",
+    "distance": 78,
+    "bearing": 81,
+    "elev": 16,
+    "priority": 0
+  },
+  {
+    "name": "魁星亭",
+    "position": [
+      176.43,
+      7.34,
+      -72.08
+    ],
+    "category": "景观",
+    "brief": "钟麟湖东端小亭，暖色墙身与青色坡屋顶。",
+    "distance": 37,
+    "bearing": 259,
+    "elev": 16,
+    "priority": 1
+  },
+  {
+    "name": "玉泉",
+    "position": [
+      73.5,
+      1.9,
+      -92.14
+    ],
+    "category": "景观",
+    "brief": "红砖教学楼间的双叶水池与小白桥，设假山、棕榈和红色环池步道。",
+    "distance": 47,
+    "bearing": 232,
+    "elev": 61,
+    "priority": 2
+  },
+  {
+    "name": "清泉",
+    "position": [
+      -80.61,
+      2.33,
+      36.08
+    ],
+    "category": "景观",
+    "brief": "启沅楼围合的鱼池庭院，按实景照片表现曲岸、中央池岛与棕榈树。",
+    "distance": 40,
+    "bearing": 158,
+    "elev": 62,
+    "priority": 2
+  },
+  {
+    "name": "滴水园",
+    "position": [
+      138.72,
+      1.63,
+      -96.63
+    ],
+    "category": "景观",
+    "brief": "科学楼和文叙楼之间的同心石环与草坪步道。",
+    "distance": 44,
+    "bearing": 164,
+    "elev": 49,
+    "priority": 2
+  },
+  {
+    "name": "连鳌山",
+    "position": [
+      154.14,
+      6.26,
+      -50.33
+    ],
+    "category": "景观",
+    "brief": "东岸叠石与小园林，位置按校友日导览图估计。",
+    "distance": 37,
+    "bearing": 209,
+    "elev": 21,
+    "priority": 2
+  },
+  {
+    "name": "洪湖路天桥",
+    "position": [
+      -72.81,
+      10.61,
+      87.48
+    ],
+    "category": "地标",
+    "brief": "连接启沅楼与飞鸿楼的跨路连廊。",
+    "distance": 73,
+    "bearing": 251,
+    "elev": 23,
+    "priority": 2
+  },
+  {
+    "name": "中北路天桥",
+    "position": [
+      -158.06,
+      10.61,
+      -42.35
+    ],
+    "category": "地标",
+    "brief": "主场西侧学生公寓通往高一宿舍区。",
+    "distance": 73,
+    "bearing": 175,
+    "elev": 23,
+    "priority": 2
+  },
+  {
+    "name": "知行广场",
+    "position": [
+      10.62,
+      4.761,
+      -109.36
+    ],
+    "category": "景观",
+    "brief": "田径场东侧的「最美石门」装置。",
+    "distance": 35,
+    "bearing": 78,
+    "elev": 16,
+    "priority": 2
+  },
+  {
+    "name": "南门",
+    "position": [
+      -114.2,
+      3.9,
+      78
+    ],
+    "category": "地标",
+    "brief": "洪湖路北侧，启沅楼西南的校园出口。",
+    "distance": 62,
+    "bearing": 193,
+    "elev": 24,
+    "priority": 2
+  }
+]
