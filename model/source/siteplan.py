@@ -3,7 +3,7 @@ from core import *
 from shapely.geometry import mapping
 from shapely.ops import polygonize
 GIS=ROOT/'figure/石门中学_黄岐本部/地图_OSM'
-osm=json.loads((GIS/'黄岐本部_完整范围_Overpass.json').read_text(encoding='utf-8'))
+osm=json.loads(Path(__file__).with_name('basemap.json').read_text(encoding='utf-8'))
 def xy(p):return (round((p['lon']-113.17904)*102425,3),round((23.12396-p['lat'])*110750,3))
 def ll(g):return affinity.translate(affinity.scale(g,1/102425,-1/110750,origin=(0,0)),113.17904,23.12396)
 ways={e['id']:[xy(p) for p in e['geometry']] for e in osm['elements'] if e['type']=='way'}
@@ -78,6 +78,7 @@ def walkways():
  yard(Polygon(curve([(103,-16),(112,-23),(133,-33),(143,-29),(146,-15),(132,-5),(112,-4)],4,True)),'E9E1D2',.124)
 def zebra(p,a,n=9,w=8):
  for j in range(n):slab(loc(p,a,(j-(n-1)/2)*.67),.36,w,.082,'F6F2DF',a)
+GROUND={}
 def terrain():
  walkways()
  highway=union_all([geoline(ps,w+5) for name,ps,w in roads])
@@ -92,22 +93,17 @@ def terrain():
   plane(outline,.0,'A7B99A')
   # 岸线实际挖出，下沉的水面
   solid(outline.difference(lake),.007,.043,'ACBD8D',bot=False)
-  plane(campus.difference(lake),.061,LAWN,'铺装')
+  plane(campus.difference(lake),.061,LAWN,'草地')
   solid(lake.buffer(.52).difference(lake),.051,.25,'BDB4A0')
   solid(lake.buffer(.65).difference(lake.buffer(-.1)),.291,.068,'F6E7D2')
  with group('01 场地','钟麟湖 · 水面','水面'):
-  plane(lake,.033,'479897')
-  for w,c,h in [(1.1,'79B9AB',.041),(2.2,'60ABA0',.039),(3.8,'54A09D',.037)]:
-   plane(lake.difference(lake.buffer(-w,quad_segs=3)),h,c)
-  for i in range(200):
-   p=Point(R(-15,175),R(-85,-19))
-   if lake.buffer(-1.6).contains(p):
-    slab((p.x,p.y),R(.26,2),R(.045,.12),.045,pick(['A6D2C5','70B6AE','78B6B5']),R(-.18,.18))
+  # One continuous sheet. The ripple normals replace overlapping splash strips.
+  plane(lake,.033,'577E89')
   occupy(lake,'水域')
  feature('钟麟湖',(76,-36),1.6,'景观','教学区和生活区之间的弧形水面，湖岸线依照俯视图勾绘。',132,103,34,2)
  with group('01 场地','环校道路 · 北环路、洪湖路、中北路','铺装'):
   surface=union_all([geoline(ps,w) for name,ps,w in roads])
-  plane(highway,.068,'CCC6B9');plane(surface,.073,ROAD)
+  plane(highway,.068,'CCC6B9','石材');plane(surface,.073,ROAD,'沥青')
   for name,ps,w in roads:
    g=LineString(ps)
    for s in [1,-1]:
@@ -121,16 +117,7 @@ def terrain():
   zebra((-112.5,90.6),0,10,12.1);zebra((-161.2,-50),pi/2+.125,8,7.4)
   zebra(ax(0,-122),A,14,11)
   SKIP.append(highway)
- with group('01 场地','校园道路 · 广场与湖畔步道','铺装'):
-  # 融合同色路面，避免深度冲突
-  buckets=defaultdict(list)
-  for geom,z,c,trim in PATHS:
-   buckets[z,c].append(geom)
-   if trim:buckets[z-.009,'EFE6D5'].append(geom.buffer(.21,quad_segs=3))
-   SKIP.append(geom)
-  for j,((z,c),gs) in enumerate(sorted(buckets.items())):
-   g=union_all(gs).intersection(outline).difference(lake.buffer(.32)).difference(surface)
-   plane(g,z+j*.00017,c)
+ GROUND.update(outline=outline,highway=surface)
  return outline
 def savegeo():
  def gj(features):
@@ -139,7 +126,8 @@ def savegeo():
  for w in osm['elements']:
   if 'building' not in w.get('tags',{}) or w['type']!='way':continue
   rec.append((dict(osm_id=w['id'],osm_type='way',**w['tags']),Polygon(ways[w['id']])))
- (GIS/'黄岐本部_补全校界与16栋建筑.geojson').write_text(gj(rec),encoding='utf8')
+ if GIS.is_dir():(GIS/'黄岐本部_补全校界与16栋建筑.geojson').write_text(gj(rec),encoding='utf8')
+ (OUT/'osm.json').write_text(json.dumps([dict(kind='relation' if i<3 else 'way',rings=[[[round(x,2),round(y,2)] for x,y in r.coords] for r in [g.exterior,*g.interiors]]) for i,(_,g) in enumerate(rec)],separators=(',',':')),encoding='utf8')
  rec=[(dict(name=nm,kind='场地',source='OSM + 2024 导览图修订' if i==0 else 'OSM'),g) for i,(nm,g) in enumerate(zip(['主校园及中部院落','南区','西区'],[main,south,west]))]
  for name,kind,g in FOOTPRINTS:rec.append((dict(name=name,kind=kind,source='模型投影近似'),g))
  (OUT/'建模轮廓_WGS84.geojson').write_text(gj(rec),encoding='utf8')

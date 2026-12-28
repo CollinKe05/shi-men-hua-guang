@@ -45,7 +45,11 @@ def cap(c,a,w,d,z,style='dorm',solar=0,eave=.38,par=.68,tanks=0,plant=True):
   line(corners(c,w-1.45,d-1.46,a),.1,z+.334,'D4D2CA',True)
   for i in range(1,ceil(w/8)):
    slab(loc(c,a,-w/2+i*8),.073,d-1.5,z+.346,'94938C',a)
- if solar:panels(c,a,w-2.8,d-2.7,z+.42,solar)
+ if solar:
+  # Reserve the back strip for the water tanks and clear the six-storey stair towers.
+  free=d-2.7 if not tanks else d*.74-3.26
+  margin=13.7 if style in ('science','qiyuan') and w>39 else 2.8
+  panels(loc(c,a,0,(free-d+2.7)/2),a,w-margin,free,z+.42,solar)
  if tanks:
   for j in range(tanks):
    p=loc(c,a,(j-(tanks-1)/2)*min(3.55,(w-3)/tanks),d*.24)
@@ -54,7 +58,7 @@ def cap(c,a,w,d,z,style='dorm',solar=0,eave=.38,par=.68,tanks=0,plant=True):
    for zz in [.87,1.62,2.39]:cyl(p,1.083,z+zz,.077,'E1E0D8',12,mat='金属')
    cyl(p,1.07,z+2.455,.148,'DCE2D9',12,.4,'金属')
    cyl(p,.37,z+2.6,.125,'97A2A1',10)
- if not solar and plant and w>=13 and d>6:
+ if not solar and not tanks and plant and w>=13 and d>6:
   for xx in (-1,1) if w>30 else [1]:
    p=loc(c,a,xx*(w*.5-3.34),-d*.18)
    box(p,4,3.37,z+.31,1.90,tint(wall,.97),a)
@@ -83,71 +87,21 @@ def panels(c,a,w,d,z,rows=2):
     u,v=direction(a)
     quad((p1[0]-.024*u,p1[1]-.024*v,z+.555),(p1[0]+.024*u,p1[1]+.024*v,z+.555),(p2[0]+.024*u,p2[1]+.024*v,z+.185),(p2[0]-.024*u,p2[1]-.024*v,z+.185),'A7B6BC')
    for k in [-.5,0,.5]:slab(loc(p,a,0,k*h),wj,.053,z+.38-k*.37,'BCC5C3',a)
-def bar(c,a,w,d,levels,style='dorm',H=3.48,corr=1,pilotis=False,solar=0,tanks=0,ends=True,windows=True,plant=True,roof=True,z0=.14,base=True,wing=True,balcony=2.32,air=True):
+def bar(c,a,w,d,levels,style='dorm',H=3.48,corr=1,pilotis=False,solar=0,tanks=0,ends=True,windows=True,plant=True,roof=True,z0=.14,base=True,wing=True,balcony=2.32,air=True,blank=()):
  wall,trim,acc,glass,inner,bay=PALETTE[style]
  def L(x,y):return loc(c,a,x,y)
  if base:occupy(block(c,w,d,a),'建筑')
- n=max(1,round((w-.58)/bay));step=(w-.52)/n
- off=balcony if corr else 0
- start=int(pilotis);top=z0+levels*H;core=L(0,-corr*off/2)
- box(c,w+.25,d+.25,z0-.077,.214,'BCB8AC',a,bottom=False)
- box(core,w,d-off,z0+start*H,(levels-start)*H,wall,a)
- if start:
-  for j in (0,1,2):
-   for k in range(n+1):
-    p=L(step*(k-n/2),(d-1.02)*(j-1)/2)
-    box(p,.56,.56,z0,H,wall if j!=1 else trim,a)
-    box(p,.64,.64,z0,.42,'A6A095',a)
-  box(c,w+.26,d+.2,z0+H-.29,.36,trim,a)
-  if w>11:
-   box(L(0,-corr*.33),min(6,w*.35),d*.54,z0,H,inner,a)
-   for s in [-1,1]:door(L(0,-corr*.33+s*d*.27),a+(pi if s>0 else 0),3.35,z0)
- for s in (-1,1):
-  aa=a+(pi if s>0 else 0);walk=corr==s
-  y=s*(d/2-(off if walk else 0))
-  if walk:
-   panel(L(0,y+s*.011),aa,w-.2,z0+start*H,top-z0-start*H,inner)
-   for j in range(n+1):
-    x=(j-n/2)*step
-    box(L(x,(d/2-.26)*s),.389,.402,z0,H*levels,trim,a)
-    if j%2==0 and style not in ['faculty','feihong']:box(L(x,(d/2-1.25)*s),.289,2.4,top-.32,.45,trim,a)
-  if not walk and style in ['dorm','student','qiyuan','feihong','science','admin']:
-   for j in range(1,n,3):
-    box(L(step*(j-n/2),(d/2+.05)*s),.24,.26,z0+H*start,(levels-start)*H,trim if style not in ['feihong','qiyuan'] else acc,a)
-  for i in range(start,levels):
-   z=z0+i*H
-   if walk:
-    if i:
-     box(L(0,s*(d/2-off*.5)),w+.23,off+.62,z-.23,.36,trim,a)
-     belt=acc if style in ('dorm','student','qiyuan','feihong') else 'BAB4A6' if style=='red' else trim
-     box(L(0,s*(d/2+.054)),w+.15,.212,z+.04,.53,trim,a)
-     box(L(0,s*(d/2+.123)),w+.17,.13,z+.57,.281,belt,a)
-     box(L(0,s*(d/2+.09)),w+.18,.105,z+1.055,.08,'867E6E',a)
-     for j in range(n):
-      panel(L(step*(j+.5-n/2),s*(d/2+.187)),aa,.048,z+.827,.235,'777669')
-   elif i>start and style!='red':
-    box(L(0,s*(d/2+.04)),w+.12,.315,z-.155,.235,trim if style!='feihong' else acc,a,bottom=False)
-   if not windows:continue
-   for j in range(n):
-    x=(j+.5-n/2)*step
-    if not i and (j==n//2 or (n>8 and j in [1,n-2])):
-     door(L(x,y),aa,step*.83,z);continue
-    if walk and j%3==0:
-     window(L(x,y+s*.022),aa,step*.52,z+.14,H-.84,tint(glass,.81),trim,2,False,False)
-     continue
-    ww=step*(.73 if style in ['admin','science','red','dining'] else .645)
-    if walk:ww=step*.645
-    frame='978A7F' if style=='red' and not walk else trim
-    window(L(x,y+s*.019),aa,ww,z+H*.265,H*(.485 if style!='dining' else .57),tint(glass,.77 if walk else 1),frame,2 if walk else 3,not walk,not walk)
-    if not walk and air and (j+i)%3==0 and (style not in ['dining','admin']):ac(L(x-step*.365,y+s*.252),aa,z+.385)
- if ends:
-  for s in [-1,1]:
-   aa=a+s*pi/2
-   if wing and style in ['student','dorm','qiyuan','feihong']:
-    box(L(s*(w/2+.025),-corr*off/2),.125,2.42,z0+start*H,(levels-start)*H,acc,a)
-   for i in range(start,levels):
-    for j in (-1,1) if d-off>7 else [0]:
-     window(L(s*w/2,-corr*off*.5+j*(d-off)*.277),aa,1.46,z0+(i+.27)*H,H*.472,glass,trim,2,True,False)
+ if d>=8:
+  WINGS.append(dict(name=STATE[1],center=c,angle=a,width=w,depth=d,levels=levels,height=H,side=corr,stilt=bool(pilotis),style=style))
+ # Occupied floors are built from the same room schedule as the web viewer.
+ # Only the historical roof, plant and silhouettes belong to this first pass.
+ top=z0+levels*H
+ if d<8:
+  box(c,w,d,z0,levels*H,wall,a,'灰泥')
+  for i in range(levels):
+   for j in range(max(1,round(w/bay))):
+    x=(j+.5)*w/max(1,round(w/bay))-w/2
+    window(L(x,-d/2),a,bay*.69,z0+i*H+1,H*.5,glass,trim)
  if roof:cap(c,a,w,d,top,style,solar,tanks=tanks,plant=plant)
  return top
 def segment(p,q,d,levels,style='dorm',**opt):

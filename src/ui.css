@@ -1,0 +1,137 @@
+:root{--pw:314px}
+body{background:radial-gradient(ellipse at 68% 42%,#fafaf6 0%,#edf1ed 63%,#e3ebe6 100%)}
+.place{letter-spacing:.13em}
+#filters{gap:0;margin-inline:-6px}
+#filters button{padding:0 7px;font-size:12.5px}
+.actions{gap:7px}
+#tour{flex:1;font-size:13px;gap:7px;padding:0 11px}
+#tour small{font-size:11px;padding-left:8px}
+#explore{border-radius:11px;height:42px;color:#145545;background:#e3efe8;padding:0 14px;gap:5px;font-size:13px;font-weight:600}
+#explore:hover,#enter:hover,#firstPerson:hover{filter:brightness(1.05)}
+#list button small{font-size:10px;color:#738b82;margin-left:auto;padding:2px 5px;letter-spacing:.04em}
+#list button small+svg{margin-left:0}
+#focus .extra{margin-top:11px;gap:5px;flex-wrap:wrap}
+#focus .extra button,#exportFloor{background:#e5efe9;color:var(--accent);height:34px;gap:4px;padding:0 9px;font-size:12px}
+#focus .extra svg{width:15px}
+#focus .extra #enter{color:white;background:var(--accent);font-weight:600}
+#focus .pair{margin-top:7px}
+#focus .pair #closeup{background:none;padding-left:2px}
+#focus .pair #closeup:hover{background:var(--mint);padding-left:6px}
+#rayStatus,#walkInfo,#insideNav,#roomCard{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center}
+#insideNav{top:var(--gap);padding:5px;gap:3px;border-radius:16px}
+#insideNav button{padding:0 14px;height:36px;font-size:13px}
+#insideNav button.on,#walkInfo #walkEnter{background:var(--accent);color:white}
+#roomLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pinRoom{pointer-events:auto;position:absolute;color:#16493e;background:#fffffff0;padding:5px 8px;transform:translate(-50%,-50%);font-size:11px;box-shadow:0 3px 12px #0a291f25;border:1px solid #d3e2dc}
+.pinRoom.on,.pinRoom:hover{color:white;background:var(--accent)}
+#walkInfo{top:82px;border-radius:13px;font-size:12px;padding:5px;gap:5px}
+#walkInfo button{font-size:12px;height:29px;color:var(--accent)}
+#where{padding:0 7px;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#walkClass{margin:8px 0 0;width:100%;flex-shrink:0;min-height:37px;gap:6px;background:#f2f4eb;color:#385c4d;font-size:12px;padding:0 10px;justify-content:flex-start;border-radius:11px}
+#walkClass span{font-size:11px;color:#597266;margin-left:auto}
+#walkClass svg{width:16px;height:16px}
+#walkClass:hover{background:#dbe9dd}
+#walkingTour{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;border-radius:15px;overflow:hidden;padding:12px 13px 15px 17px}
+.walkRoute{min-width:122px;display:grid;text-align:left;gap:2px}
+.walkRoute strong{font-size:13px;letter-spacing:.06em;color:#1d4840}
+.walkRoute span{font-size:11px;color:#638079}
+#walkingTour button{font-size:12px;padding:0 11px;height:32px;background:#e5ede9;color:#275a4b}
+#walkingTour #takeOver{background:#175e50;color:#fff}
+#routeLine{position:absolute;bottom:0;left:0;width:100%;height:4px;background:#dfebe1}
+#routeProgress{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:#c88852}
+body.guiding #walkpad,body.guiding #hint{display:none!important}
+@media(max-width:820px){
+ #walkInfo{max-width:calc(100% - 16px)}
+ #where{max-width:50vw}
+ #walkInfo button{flex:none}
+ #walkingTour{white-space:nowrap;bottom:17px}
+}
+#floorPanel{position:absolute;left:var(--gap);top:var(--gap);bottom:var(--gap);width:var(--pw);display:flex;flex-direction:column;padding:23px 0 0}
+#floorPanel header{margin-bottom:20px}
+#floorPanel header h2{font-size:19px;letter-spacing:.07em}
+#floorPanel .brand svg{width:28px;height:28px}
+#collapseRooms{margin-left:auto}
+body.folded #floorPanel,#floorPanel[hidden]{display:none}
+body.inside #panel,body.inside #views,body.inside #status,body.inside #labels,body.inside #toggleTrees{display:none}
+#buildingLine{display:flex;align-items:center;justify-content:space-between;margin:0 19px;padding:0 10px;background:#f1f5f2;border:1px solid #e4ebe5;border-radius:10px;color:#657e75;font-size:12px;gap:6px}
+#building{font:600 14px "Microsoft YaHei UI",sans-serif;cursor:pointer;color:#174f41;border:0;outline:none;min-width:0;flex:1;text-align:right;background:transparent;height:41px}
+#buildingLine:focus-within{border-color:var(--accent)}
+#storeys{display:flex;gap:5px;margin:13px 19px 11px}
+#storeys button{height:32px;flex:0 1 36px;padding:0 4px;color:#58736c;font-size:12px;background:#ebf1ed}
+#storeys button.on{color:white;background:#195d4c;font-weight:600}
+#roomCount{color:#678178;padding-top:13px;border-top:1px solid var(--line);margin:0 21px 7px;font-size:12px}
+#roomList{overflow:auto;flex:1;min-height:0;margin:0 8px;padding:0 4px 8px;scrollbar-width:thin;scrollbar-color:#cedbd2 transparent}
+#roomList button{width:100%;gap:13px;height:42px;justify-content:start;font-size:13px}
+#roomList small{font:12px Consolas,monospace;color:#77978c}
+#roomList button svg{margin-left:auto;width:16px;color:#91a69d}
+#roomList button.on{background:#e3efe8;color:#175e50;font-weight:600}
+#floorPanel footer p{line-height:1.65;font-size:11px;margin-bottom:6px}
+#sourceCaption{font-size:12px!important;color:#315e4f}
+#exportFloor{font-weight:600;margin:5px 0 0;width:100%}
+#roomCard{bottom:21px;padding:8px 13px;border-radius:15px;flex-direction:column;gap:4px;max-width:94%}
+#roomCard .row{justify-content:space-between;gap:8px;width:100%}
+#roomPrev svg{transform:rotate(180deg)}
+#roomDirectory{flex-direction:column;height:43px;font-size:14px;gap:2px}
+#roomDirectory small{font-size:11px;color:#54756b}
+#caption{color:#668177;font-size:11px;line-height:1.5;white-space:nowrap}
+#toggleRay{flex-direction:column;gap:1px;height:44px}
+#toggleRay span{font-size:10px}
+#rayStatus{top:calc(var(--gap) + 56px);gap:8px;font-size:12px;color:#174f46;min-height:36px;padding:0 3px 0 11px;white-space:nowrap;border-radius:12px;z-index:4}
+body.walking:not(.inside) #rayStatus{top:129px}
+#rayStatus svg{height:16px;width:16px}
+#rayStatus .icon{height:32px;width:32px}
+#hint{z-index:5;pointer-events:none}
+body.walking:not(.inside) #hint{top:139px}
+body.walking:not(.inside) #rayStatus:not([hidden])~#hint{top:178px}
+#walkpad{bottom:23px}
+#tools{max-height:calc(100% - 130px)}
+#tools button{flex-shrink:0}
+#floorPanel footer{padding:9px 0 12px}
+#about{overflow:auto}
+@media(max-width:1080px){
+ :root{--pw:281px}
+ #filters button{padding:0 5px;font-size:12px}
+ #explore{padding:0 11px}
+ #insideNav button{padding:0 11px}
+ #roomCard{bottom:13px}
+ body.inside #walkpad{bottom:114px}
+}
+@media(max-width:820px){
+ #floorPanel{z-index:21;box-shadow:0 0 0 200vw #16382f47,0 20px 50px #122e2540;padding-top:15px;max-width:calc(100vw - 20px)}
+ #insideNav{padding:4px;gap:1px}
+ #insideNav button{padding:0 10px;height:31px;font-size:12px}
+ #insideNav button svg{display:none}
+ #roomCard{bottom:max(10px,env(safe-area-inset-bottom));padding:7px 10px;max-width:calc(100% - 22px)}
+ #roomCard .row{gap:2px}
+ #roomDirectory{font-size:13px;max-width:210px;padding:0 4px}
+ #caption{white-space:normal;text-align:center;font-size:10.7px}
+ body.inside #scale{display:none}
+ #walkInfo{top:65px;padding:3px;gap:1px;white-space:nowrap}
+ #walkInfo button{padding:0 8px}
+ body.walking:not(.inside) #hint{top:118px}
+ body.walking:not(.inside) #rayStatus:not([hidden])~#hint{top:170px}
+ #walkpad{left:14px}
+ #toggleRay{height:42px!important}
+ #focus .extra{gap:4px;margin-top:6px}
+ #focus .extra button{height:31px;padding-inline:8px}
+ #focus .pair{margin-top:4px}
+ #focus .pair button{height:24px}
+ body.inside #tools{max-height:none}
+ body.inside #walkpad{bottom:115px}
+}
+@media(max-width:365px){#insideNav button{padding:0 6px;font-size:11.5px}#focus .extra button{font-size:11px}}
+@media(max-height:620px){
+ #floorPanel{padding-top:12px}
+ #floorPanel header{margin-bottom:6px}
+ #floorPanel footer p:not(#sourceCaption){display:none}
+ #floorPanel footer{padding:6px 0}
+ #roomList button{height:32px}
+ #storeys{margin-top:5px;margin-bottom:5px}
+ #roomCount{padding-top:6px}
+ #tools{max-height:195px}
+ #tools hr{display:none}
+ #roomCard{bottom:5px}
+ body.inside #walkpad{bottom:10px}
+ #roomDirectory{height:36px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

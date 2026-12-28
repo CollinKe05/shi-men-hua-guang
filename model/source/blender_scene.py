@@ -19,6 +19,7 @@ def get_args():
  ap.add_argument('--samples',type=int,default=32)
  ap.add_argument('--cpu',action='store_true');ap.add_argument('--test',action='store_true')
  ap.add_argument('--leave',action='store_true')
+ ap.add_argument('--furnish',action='store_true',help='Append the matching furniture collections from the indoor project')
  return ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:])
 args=get_args()
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -42,76 +43,23 @@ sc['版本']='黄岐本部 · 2024 校友日导览图为基准 · 目视重建'
 sc['归属']='地图数据 © OpenStreetMap contributors, ODbL 1.0. 其他出处见项目说明。'
 def newcollection(name):
  col=bp.collections.new(name);sc.collection.children.link(col);return col
-def nodemat(m):
- mat=bp.materials.new(m['name']);mat.use_nodes=True
- props=m['pbrMetallicRoughness'];shader=mat.node_tree.nodes.get('Principled BSDF')
- mat.diffuse_color=(.67,.735,.73,1)
- shader.inputs['Roughness'].default_value=props['roughnessFactor']
- shader.inputs['Metallic'].default_value=props['metallicFactor']
- v=mat.node_tree.nodes.new('ShaderNodeVertexColor');v.layer_name='Color';v.location=(-330,260)
- mat.node_tree.links.new(v.outputs['Color'],shader.inputs['Base Color'])
- if m['name']=='水面':
-  noise=mat.node_tree.nodes.new('ShaderNodeTexNoise');noise.location=(-775,-90)
-  noise.inputs['Scale'].default_value=316;noise.inputs['Detail'].default_value=2.3
-  bump=mat.node_tree.nodes.new('ShaderNodeBump');bump.location=(-341,-80)
-  bump.inputs['Strength'].default_value=.26;bump.inputs['Distance'].default_value=.047
-  mat.node_tree.links.new(noise.outputs['Fac'],bump.inputs['Height']);mat.node_tree.links.new(bump.outputs['Normal'],shader.inputs['Normal'])
-  shader.inputs['Coat Weight'].default_value=.48
-  shader.inputs['Coat Roughness'].default_value=.16
- if m['name']=='植被':
-  shader.inputs['Emission Strength'].default_value=.061
-  mat.node_tree.links.new(v.outputs['Color'],shader.inputs['Emission Color'])
- return mat
-def import_scene():
- # 导入本项目的交错方式固定的独立缓冲区，保留共享树种和楼栋几何
- raw=(OUT/'石门中学_黄岐本部.glb').read_bytes()
- ln=struct.unpack_from('<I',raw,12)[0];g=json.loads(raw[20:20+ln]);binpos=28+ln
- def ar(index):
-  a=g['accessors'][index];v=g['bufferViews'][a['bufferView']]
-  size={'VEC3':3,'VEC4':4,'SCALAR':1}[a['type']]
-  return np.frombuffer(raw,dtype={5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']],offset=binpos+v['byteOffset'],count=size*a['count']).reshape(-1,size)
- materials=[nodemat(m) for m in g['materials']]
- parents=g['scenes'][0]['nodes']
- coll={i:newcollection(g['nodes'][i]['name']) for i in parents}
- cached={}
- for parent in parents:
-  for idx in g['nodes'][parent]['children']:
-   node=g['nodes'][idx];key=node['mesh']
-   if key not in cached:
-    src=g['meshes'][key];vert=[];faces=[];cols=[];matid=[];offset=0
-    mesh=bp.meshes.new(src['name'])
-    for j,p in enumerate(src['primitives']):
-     a=p['attributes'];v=ar(a['POSITION'])[:,[0,2,1]].copy();v[:,1]*=-1
-     ix=ar(p['indices']).astype(np.int32).reshape(-1,3)+offset
-     colors=ar(a['COLOR_0']).astype(np.float32)/255.
-     vert.append(v);cols.append(colors);faces.append(ix);offset+=len(v)
-     matid.append(np.full(len(ix),j,'i4'));mesh.materials.append(materials[p['material']])
-    v=np.concatenate(vert);f=np.concatenate(faces);cl=np.concatenate(cols)
-    ctr=(v.min(0)+v.max(0))/2 if 'translation' not in node else np.zeros(3)
-    ctr[2]=0
-    mesh.vertices.add(len(v));mesh.vertices.foreach_set('co',(v-ctr).astype('f').ravel())
-    mesh.loops.add(f.size);mesh.loops.foreach_set('vertex_index',f.ravel())
-    mesh.polygons.add(len(f));mesh.polygons.foreach_set('loop_start',np.arange(0,f.size,3,dtype='i4'))
-    mesh.polygons.foreach_set('material_index',np.concatenate(matid))
-    attr=mesh.color_attributes.new(name='Color',type='FLOAT_COLOR',domain='POINT')
-    attr.data.foreach_set('color',cl.ravel())
-    mesh.color_attributes.active_color=attr
-    mesh.update(calc_edges=True)
-    cached[key]=(mesh,ctr)
-   mesh,ctr=cached[key];obj=bp.objects.new(node['name'],mesh)
-   coll[parent].objects.link(obj)
-   x,y,z=node.get('translation',[0]*3)
-   obj.location=Vector((x,-z,y))+Vector(ctr)
-   if 'scale' in node:
-    x,y,z=node['scale'];obj.scale=(x,z,y)
-   if 'rotation' in node:
-    x,y,z,w=node['rotation'];obj.rotation_mode='QUATERNION';obj.rotation_quaternion=(w,x,-z,y)
-   if 'translation' not in node:
-    obj['模型分区']=coll[parent].name
- print('Campus loaded:',len(cached),'shared meshes,',len(sc.objects),'objects',flush=True)
-import_scene()
-studio=newcollection('10 摄影棚 · 灯光与背景')
-cameras=newcollection('11 镜头 · 全景与地标')
+sys.path.append(str(OUT/'source'))
+from blender_io import import_scene
+partitions={}
+def collections(layer,_):
+ if layer not in partitions:partitions[layer]=newcollection(layer)
+ return partitions[layer]
+import_scene(collections)
+if args.furnish:
+ indoor=OUT/'石门中学_室内分层.blend'
+ rooms=newcollection('12 室内陈设与灯具')
+ with bp.libraries.load(str(indoor),link=False) as (src,dst):
+  dst.collections=[c for c in src.collections if ' · 01 房间与陈设' in c or ' · 02 天花与灯具' in c]
+ for col in dst.collections:rooms.children.link(col)
+ sc['室内陈设']='含逐层家具和灯具，分区 12 可独立隐藏。房间配置与标注依据公开影像及用途推定。'
+ print('Loaded furniture',len(dst.collections),'collections',flush=True)
+studio=newcollection('13 摄影棚 · 灯光与背景')
+cameras=newcollection('14 镜头 · 全景与地标')
 def make_world():
  world=bp.worlds.new('晴天 · 漫射天光');sc.world=world;world.use_nodes=True
  nodes=world.node_tree.nodes
@@ -120,11 +68,20 @@ def make_world():
  tex=nodes.new('ShaderNodeTexCoord');tex.location=(-1000,50)
  sep=nodes.new('ShaderNodeSeparateXYZ');sep.location=(-773,66)
  mr=nodes.new('ShaderNodeMapRange');mr.location=(-592,87)
- mr.inputs['From Min'].default_value=-.35;mr.inputs['From Max'].default_value=.026
+ mr.inputs['From Min'].default_value=-.196;mr.inputs['From Max'].default_value=.018
  ramp=nodes.new('ShaderNodeValToRGB');ramp.location=(-355,106)
- ramp.color_ramp.elements[0].color=(.368,.729,1.337,1)
- ramp.color_ramp.elements[1].color=(1.05,1.13,1.215,1)
- for o,i in [(tex.outputs['Generated'],sep.inputs[0]),(sep.outputs['Z'],mr.inputs[0]),(mr.outputs[0],ramp.inputs[0]),(ramp.outputs[0],bg.inputs[0])]:world.node_tree.links.new(o,i)
+ ramp.color_ramp.elements[0].color=(.384,.947,1.964,1)
+ ramp.color_ramp.elements[1].color=(1.17,1.39,1.69,1)
+ sky=nodes.new('ShaderNodeTexEnvironment');sky.location=(-898,-300)
+ sky.image=bp.images.load(str(ROOT/'src/generated-sky.jpg'));sky.image.pack()
+ camera=nodes.new('ShaderNodeLightPath');camera.location=(-690,-584)
+ gain=nodes.new('ShaderNodeVectorMath');gain.operation='SCALE';gain.location=(-530,-312)
+ gain.inputs['Scale'].default_value=3.1
+ mix=nodes.new('ShaderNodeMixRGB');mix.location=(-80,90)
+ for o,i in [(tex.outputs['Generated'],sep.inputs[0]),(sep.outputs['Z'],mr.inputs[0]),(mr.outputs[0],ramp.inputs[0]),
+             (ramp.outputs[0],mix.inputs[1]),(camera.outputs['Is Camera Ray'],mix.inputs[0]),
+             (sky.outputs['Color'],gain.inputs[0]),(gain.outputs[0],mix.inputs[2]),(mix.outputs[0],bg.inputs[0])]:
+  world.node_tree.links.new(o,i)
  mesh=bp.meshes.new('背景地台')
  mesh.from_pydata([(-4000,-4000,-6.36),(4000,-4000,-6.36),(4000,4000,-6.36),(-4000,4000,-6.36)],[],[(0,1,2,3)])
  obj=bp.objects.new('背景地台 · 可隐藏',mesh);studio.objects.link(obj)
@@ -158,7 +115,13 @@ views={
 'fromgate':('13 北环路上空',(9,-28,2),38,38,1180,791,3000,1930,74,41),
 'tower':('14 科学楼与教学区',(131,-129,13),108,29,193,0,2460,1620,120,41),
 'dining':('15 芝庭堂',(91,37,13),340,15,87,0,2200,1440,34,41),
-'art':('16 七彩广场雕塑',(94.42,-170.14,4.47),45,4.5,15.35,0,2200,1440,75,41)
+'art':('16 七彩广场雕塑',(94.42,-170.14,4.47),45,4.5,15.35,0,2200,1440,75,41),
+'kong':('17 孔子像',(118.42,-124.77,2.12),328,5.5,6.56,0,1920,1440,283,39),
+'li':('18 李景宗铜像',(89.058,-158.733,1.42),58,6,4.346,0,1800,1440,73,44),
+'he':('19 何维孜铜像',(106.68,-120.43,1.42),5,5,4.346,0,1800,1440,54,49),
+'rest':('20 科学楼前凉亭',(105.49,-149.21,2.82),252,12,12.24,0,2100,1440,207,48),
+'iron':('21 花坛与铁门',(136.12,-214.38,3.72),48,3.1,21.9,0,2200,1440,65,38),
+'fan':('22 状元桥扇阶',(112,-14,3.97),75,19,41.3,0,2200,1440,91,51)
 }
 def makecamera(key,v):
  name,p,az,el,d,ortho,w,h,sl,sa=v
@@ -186,7 +149,7 @@ for area in [a for s in bp.screens for a in s.areas if a.type=='VIEW_3D']:
  sp.shading.light='STUDIO';sp.shading.show_cavity=True;sp.shading.cavity_type='WORLD';sp.shading.show_shadows=True
  sp.region_3d.view_perspective='CAMERA';sp.region_3d.view_camera_zoom=1.3
  sp.region_3d.view_location=(0,6,8);sp.region_3d.view_distance=709
-bp.texts.new('使用说明.txt').write('石门中学 · 黄岐本部\n米制，X 向东，Y 向北，Z 向上。各区位于独立集合中。切换相机可查看全校及地标。\n外观颜色保存在网格 Color 顶点颜色属性中。植被为共享网格，可单独移动或隐藏集合。\n依据 2024 校友日导览图和公开资料目视重建，细部与高程未经测量。资料及限制见随附说明。\n底图数据 © OpenStreetMap contributors，ODbL 1.0。')
+bp.texts.new('使用说明.txt').write('石门中学 · 黄岐本部\n米制，X 向东，Y 向北，Z 向上。分区集合，切换相机可查看全校、雕像和地标。\n颜色保存在 Color 属性。贴图已打包，使用材质预览或渲染模式查看。植被为共享网格。\n2024 校友日导览图为基准。室内分层和房间导览请用配套网页或室内分层文件。底图 © OpenStreetMap contributors，ODbL 1.0。纹理来自 Poly Haven，CC0。')
 if args.save:
  bpy.context.preferences.filepaths.save_version=0
  bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'石门中学_黄岐本部.blend'),compress=True)

@@ -8,7 +8,7 @@ def pitch(c,a,w,h,z):
  line(corners(c,w+.3,h+.3,a),.306,z+.008,'709F54',True)
  count=16 if w>55 else 12
  for k in range(count):
-  slab(L(0,((k+.5)/count-.5)*h),w,h/count,z+.012,('74AD50' if k%2 else '87BC59') if w>55 else ('68A653' if k%2 else '7EBA59'),a)
+  slab(L(0,((k+.5)/count-.5)*h),w,h/count,z+.012,('74AD50' if k%2 else '87BC59') if w>55 else ('68A653' if k%2 else '7EBA59'),a,'草地')
  line(corners(c,w,h,a),.146,z+.025,white,True)
  line(arc(c,9.15*size,48),.13,z+.025,white)
  disk(c,.25,z+.026,white);stroke([(-w/2,0),(w/2,0)])

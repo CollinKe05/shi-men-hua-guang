@@ -1,12 +1,31 @@
 """预制树种、成排行道树、避让建筑与球场的绿化、校园小品。"""
 from siteplan import *
+_leaf_rng=random.Random(1932)
+def foliage(p,rx,ry,rz,col,n,m,jit):
+ # A low-overdraw interior and individual outward sprays share the same hull.
+ # Leaf placement uses an independent RNG to keep tree positions reproducible.
+ egg(p,rx*.759,ry*.759,rz*.774,tint(col,1.04),n,m,jit,mat='树冠')
+ count=14 if rx>1.76 else 10 if rx>.96 else 8
+ rand=_leaf_rng.uniform
+ bias=rand(-pi,pi)
+ for i in range(count):
+  a=i*2.39996+bias
+  dz=1-2*(i+.5)/count
+  h=sqrt(1-dz*dz)
+  vec=(cos(a)*h*rx,sin(a)*h*ry,dz*rz)
+  tilt=rand(-1.05,1.05)
+  direction=(-sin(a)*cos(tilt)-dz*cos(a)*sin(tilt),cos(a)*cos(tilt)-dz*sin(a)*sin(tilt),h*sin(tilt))
+  length=rand(.684,.919)
+  width=rand(.47,.634)*rx
+  def tip(r,k):return tuple(p[j]+r*vec[j]+k*width*direction[j] for j in range(3))
+  face([tip(r,k) for r,k in [(.25,-1),(.25,1),(.25+length,1),(.25+length,-1)]],tint(col,rand(1.21,1.6)*(.92+.166*dz)),'枝叶')
 def canopy(j,col,flower=False):
  with group('预制','木棉' if flower else '香樟'+str(j),'植被'):
   height=10.8 if flower else R(6.8,8.45)
   wood=pick(['705043','836A4D','76593D','746251'])
   r=R(3.18,4.48) if not flower else 4.34
-  tube((0,0,.01),(.18,-.17,height*.74),.31,wood,8,.174)
-  cyl((0,0),.36,.022,1.31,'E2DBC4',8,.255)
+  tube((0,0,-.016),(.18,-.17,height*.74),.31,wood,8,.174)
+  cyl((0,0),.36,-.016,1.31,'E2DBC4',8,.255)
   for i in range(7):
    a=2.396*i
    level=R(.39,.73)
@@ -24,12 +43,12 @@ def canopy(j,col,flower=False):
    else:
     scale=R(.39,.62)*r
     tone=tvar(col,.145)
-    egg((x*.862,y*.862,h),scale,scale*.966,scale*1.16,tone,8,5,.186)
+    foliage((x*.862,y*.862,h),scale,scale*.966,scale*1.16,tone,8,5,.186)
     for k in range(3):
      xx,yy=loc((x*.86,y*.86),2.397*k,scale*.699)
-     egg((xx,yy,h+R(-.12,.69)*scale),scale*.618,scale*.591,scale*.685,tint(tone,R(.98,1.14)),7,4,.24)
+     foliage((xx,yy,h+R(-.12,.69)*scale),scale*.618,scale*.591,scale*.685,tint(tone,R(.98,1.14)),7,4,.24)
   if not flower:
-   egg((0,0,height+.36),r*.68,r*.72,r*.597,tint(col,1.136),9,5,.157)
+   foliage((0,0,height+.36),r*.68,r*.72,r*.597,tint(col,1.136),9,5,.157)
   else:
    tube((.18,-.17,height*.72),(.02,.08,height*1.21),.19,wood,8,.059)
    for j in range(9):
@@ -64,7 +83,7 @@ def props():
   with group('预制','灌丛'+str(typ),'植被'):
    for j in range(5):
     x,y=loc((0,0),j*2.39,R(.41,1.15))
-    egg((x,y,.431),R(.53,.942),R(.62,.94),R(.588,1.079),tvar(co,.086),7,4,.144)
+    foliage((x,y,.431),R(.53,.942),R(.62,.94),R(.588,1.079),tvar(co,.086),7,4,.144)
  with group('预制','园灯','金属'):
   cyl((0,0),.139,0,.388,'454F4E',8)
   cyl((0,0),.074,.21,3.758,'475550',7,.053)
@@ -194,7 +213,7 @@ def greenery():
   if not force and (not bigger.contains(Point(p)) or not ok(p,3.86*s)):return False
   addp(p,3.86*s)
   flag=typ or ('木棉' if R(0,1)<.038 else '香樟'+str(random.randrange(5)))
-  inst(flag,'09 植被','校园乔木',p,.077,R(-pi,pi),(s,s*R(.86,1.049),s*R(.896,1.16)))
+  inst(flag,'09 植被','校园乔木',p,.048,R(-pi,pi),(s,s*R(.86,1.049),s*R(.896,1.16)))
   return True
  for u,v,k in [((-112,-211),(-123,-151),9),((-119,-144),(-135,-59),11),((-74,-237),(46,-271),18),((-118,-30),(-56,-21),11),
  ((-150,67),(-147,36),5),((-23,72),(51,73),12),((45,44),(49,-4),6),((52,-111),(103,-126),7),((112,-25),(171,-63),9),
@@ -223,13 +242,43 @@ def extras():
  for nm,p,w,d,a in [('仓库',(211.47,-144.4),8.4,11.7,A),('东侧电房',(180.15,-92.33),10.33,8.83,.54),('生活区电房',(-84.14,-33.36),6.73,5.11,.15),('宿园',(21.45,71.9),15.08,6.041,.04)]:
   with group('04 宿舍与生活',nm):
    occupy(block(p,w,d,a),'附属用房')
+   WINGS.append(dict(name=nm,center=p,angle=a,width=max(w,d),depth=min(w,d),levels=1,height=3.7,side=1,style='service',stilt=False))
+   if d>w:WINGS[-1]['angle']+=pi/2
+   feature(nm,p,4.2,'生活','附属用房，外廓按导览图估计。室内为用途示意。',27,round(degrees(a)),16,2)
    box(p,w,d,.121,3.73,'E6DDC2',a)
    box(p,w+.53,d+.52,3.83,.317,'A2AC9A',a)
    panel(loc(p,a,0,-d/2-.032),a,w*.491,.19,2.81,'748486')
    for i in range(2):panel(loc(p,a+pi,(-1)**i*w*.218,-d/2-.04),a,w*.264,1.731,1.17,'5F797B')
+def trim_canopies():
+ # Match each tree's actual horizontal hull, instead of testing a single trunk point.
+ from shapely import MultiPoint
+ hard=union_all([g for n,t,g in FOOTPRINTS if t in ['建筑','附属用房','连廊','凉亭','构筑物','纪念像']]+[
+   geoline([(76,-63),(102,-4.3),(104,35)],8.5),geoline([(102,-15),(118,-10.5),(136,-19)],12.8),
+   geoline([(-72.5,56),(-73.1,117)],5.33),geoline([(-142.19,-52.14),(-143,-39),(-181,-47)],5.36)])
+ hard=hard.buffer(.32,quad_segs=2)
+ prepare(hard)
+ hulls={}
+ for (layer,name),mats in GROUPS.items():
+  if layer=='预制':
+   hulls[name]=MultiPoint([(p[0],p[1]) for rows in mats.values() for p in rows[0]]).convex_hull
+ kept=[];pruned=0
+ for proto,layer,name,p,z,a,s in INST:
+  if layer!='09 植被':kept.append((proto,layer,name,p,z,a,s));continue
+  u,v=direction(a)
+  def canopy(k):
+   return affinity.affine_transform(hulls[proto],[u*s[0]*k,-v*s[1]*k,v*s[0]*k,u*s[1]*k,*p])
+  if hard.intersects(canopy(1)):
+   pruned+=1
+   for k in [.88,.75,.61,.49,.41,.34]:
+    if not hard.intersects(canopy(k)):
+     s=(s[0]*k,s[1]*k,s[2]*(.64+.36*k));break
+   else:continue
+  kept.append((proto,layer,name,p,z,a,s))
+ print('Constrained crowns',pruned,'removed',len(INST)-len(kept))
+ INST[:]=kept
 def landscape():
  for j,col in enumerate(['518448','51813E','769B4A','427451','50865A']):canopy(j,col)
  canopy(0,'9A803F',True);palm();palm(True);props()
  with group('08 小品','知行广场 · 最美石门'):plaza_art()
  with group('08 小品','校训石与景石'):stones()
- extras();road_details();greenery()
+ extras();road_details()

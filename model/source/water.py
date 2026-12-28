@@ -4,7 +4,7 @@ BR='F5F3E8';AL='A6AAA1'
 def sidepoints(ps,i,w):
  v=angle(ps[max(0,i-1)][:2],ps[min(i+1,len(ps)-1)][:2])
  return [loc(ps[i],v,0,w*s/2) for s in [-1,1]]
-def parapet(p,q,h=1.09,r=.041,spacing=.338,col='909B98'):
+def parapet(p,q,h=1.09,r=.041,spacing=.219,col='909B98'):
  for z in [.134,h-.182,h]:
   pts=[(x,y,g+z) for x,y,g in [p,q]]
   tube(*pts,r if z==h else r*.722,col,6,mat='金属',cap=False)
@@ -37,82 +37,113 @@ def elevated(ps,width,gap=None,arch=False,col=BR,railings=True):
   if i in [0,len(ps)-1]:quad(low[0],low[1],top[1],top[0],col)
   prev=top,low
 def zhuangyuan():
- p=(76.91,-62.87);q=(101.93,-4.3);a=angle(p,q)
- span=[(*mix(p,q,t),4.195+1.846*sin(t*pi*.928)) for t in np.linspace(0,1,53)]
- elevated(span,6.73,lambda j,y:j==0 and -16.15<y<-10.84,True)
- for yy in [-55.48,-19.8]:
-  u=mix(p,q,(yy-p[1])/(q[1]-p[1]))
-  box(u,1.787,6.736,.016,.884,BR,a)
-  box(u,2.35,7.06,.015,.189,'D3D3C4',a)
- end=curve([span[-1],(103.61,.01,4.525),(104.08,7.69,4.501),(104.46,23.35,4.481),(104.34,36.96,4.493)],5)
- elevated(end,6.64)
- # 四个着力点与通廊
+ # A single double-level crossing. Both walking surfaces share the same
+ # centreline, abutments and footprint. No pair of independent bridge axes.
+ p=(76.91,-62.87);q=(101.93,-4.30);a=angle(p,q);L=dist(p,q)
+ W=3.76;lo1=.02;lo2=3.43
+ def P(s,w=0):return loc(p,a,s,w)
+ def V(s,w,z):return flat(P(s,w),z)
+ def level(s):
+  if s<27:return 4.352+1.906*sin(s*pi/54)
+  if s<51:return 5.248+1.01*(.5+.5*cos((s-27)*pi/24))
+  if s<56:return 5.248
+  return 5.248-.554*(s-56)/(L-56)
+ def underside(s,w):
+  # Curved arch haunch, with a full-height opening for the low path.
+  k=(s-28.5)/18.1
+  ar=4.99-4.98*k*k
+  if abs(k)>1:ar=5.8*(1-max(0,1-(abs(k)-1)*4.6)**2)
+  if lo1-.08<=w<=lo2+.08:ar=max(3.578,ar)
+  return max(.14,min(ar,level(s)-.694))
+ knots=sorted(set([round(float(s),5) for s in np.arange(0,51,1.5)]+[10.4,46.6,51.,56.,59.,62.,L]))
+ cuts=[-W,lo1-.13,lo1-.08,lo2+.08,W]
+ for m,(s,t) in enumerate(zip(knots,knots[1:])):
+  top=[V(s,-W,level(s)),V(t,-W,level(t)),V(t,W,level(t)),V(s,W,level(s))]
+  face(top,'E8E4D9','石材')
+  for k,(u,v) in enumerate(zip(cuts,cuts[1:])):
+   face([V(b,c,underside(b,c)) for b,c in [(s,v),(t,v),(t,u),(s,u)]],'DFDED5')
+   if m==0 or m==len(knots)-2:
+    b=s if not m else t
+    face([V(b,u,underside(b,u)),V(b,v,underside(b,v)),V(b,v,level(b)),V(b,u,level(b))][::1 if m else -1],BR)
+  for j in [-1,1]:
+   w=j*W;u=V(s,w,level(s));v=V(t,w,level(t))
+   face([V(s,w,underside(s,w)),V(t,w,underside(t,w)),v,u][::-j],BR)
+   if j==1 or not 51<=s<56:
+    parapet(u,v)
+    tube(u,v,.084,'F9F7EF',6,cap=False)
+ # Lower promenade and each end stair set are fitted through the same arch.
+ for s in [10.4,46.6]:
+  box(P(s),1.97,7.83,-.14,.399,'D9D4CA',a)
+  box(P(s,-1.965),1.72,3.704,.253,.781,BR,a)
+  box(P(s,3.616),1.549,.292,.253,.903,BR,a)
+ strip(P(10.4,(lo1+lo2)/2),P(46.6,(lo1+lo2)/2),lo2-lo1,.724,.372,'DBD5C6','石材')
+ for w in [lo1+.043,lo2-.043]:
+  parapet(V(10.4,w,1.096),V(46.6,w,1.096),.969,.034,.405,AL)
+ for d in [19,28.5,38]:
+  cyl(P(d,1.725),.355,-.1,.827,'E4DDCF',12)
+  cyl(P(d,1.725),.369,.456,.269,'D5D0C2',12,.772)
+ for s,j in [(10.4,-1),(46.6,1)]:
+  stairs(P(s,(lo1+lo2)/2),a+j*pi/2,lo2-lo1,6,.156,.459,.16,BR)
+  for w in [lo1+.043,lo2-.043]:parapet(V(s,w,1.096),V(s+j*2.754,w,.16),.969,.034,.37,AL)
+ for j in [-1,1]:
+  sign('状元桥',P(28,j*(W+.019)),a+(pi if j==1 else 0),5.636,.819,'974335',1.56)
+ # The dining-hall link starts on the very same cross-section as the bridge.
+ end=curve([V(L,0,level(L)),(103.55,-.115,4.684),(104.08,7.69,4.637),(104.46,23.35,4.612),(104.34,35.056,4.598)],6)
+ end[1]=V(L+.776,0,4.692)
+ elevated(end,lambda t:7.52-.92*sin(t*pi/2))
  for pt in [(102.71,-2.415),(104.06,13.79),(104.32,29.14)]:
-  cyl(pt,.628,.096,3.933,BR,14,.465)
-  cyl(pt,.473,3.04,.861,BR,14,1.31)
- for s in [-1,1]:
-  c=loc(mix(p,q,.43),a,0,3.395*s)
-  sign('状元桥',c,a+(pi if s==1 else 0),5.327,.956,'994637',1.681)
- # 教学楼之间的平台与下行台阶
- solid([(69.41,-69.23),(87.91,-69.06),(87.62,-63.39),(80.05,-62.49),(75.88,-59.74),(70.29,-60.28)],3.776,.576,BR)
- for u in [(72.73,-65.61),(85.37,-65.14)]:cyl(u,.36,.17,3.86,BONE)
- fence([(70.22,-60.31),(74.56,-59.81)],4.348)
- fence([(80.44,-62.53),(87.31,-63.35)],4.348)
- stairs((79.16,-69.15),.006,5.43,25,.169,.329,.122,BR)
- for x in [76.46,81.86]:
-  parapet((x,-69.11,4.347),(x,-77.29,.124))
- # 东岸弧形扇阶，放样截面始终垂直于路线
- path=curve([(98.77,-13.91),(105.89,-10.63),(115.82,-9.75),(124.57,-11.37),(130.28,-14.41),(135.94,-19.46)],8)
- steps=len(path)-1;start=5.325
- def section(j):return sidepoints(path,j,4.758+11.63*(j/steps)**3)
+  cyl(pt,.628,.096,3.874,BR,14,.465)
+  cyl(pt,.473,3.061,.924,BR,14,1.31)
+ # Teaching-side landing with a continuous seam and stair entrance.
+ left=P(0,W);right=P(0,-W)
+ # The plaza edge is a common splice, not a flat slab driven into the two
+ # school buildings. From each gallery the wing rises to the bridge datum.
+ c0=(76.46,-69.15);c1=(81.86,-69.15)
+ solid([c0,c1,right,left],3.776,.576,BR)
+ for side0,side1,edge0,edge1 in [
+  (c0,left,(73.5111,-68.3012),(71.0622,-61.9575)),
+  (c1,right,(87.6342,-68.9433),(87.216,-65.533))]:
+  top=[flat(side0,4.352),flat(edge0,3.918),flat(edge1,3.918),flat(side1,4.352)]
+  low=[(*u[:2],u[2]-.49) for u in top]
+  face(top,BR,'石材');face(low[::-1],BR)
+  for j in (0,1,2):quad(top[j],low[j],low[j+1],top[j+1],BR)
+  for j in [0,2]:parapet(top[j],top[j+1],spacing=.36)
+ for u in [(74.07,-65.61),(85.37,-65.14)]:cyl(u,.36,.105,3.58,BONE)
+ stairs((79.16,-69.15),0,5.4,25,(4.352-.122)/25,.329,.122,BR)
+ for x in [76.46,81.86]:parapet((x,-69.15,4.352),(x,-77.375,.122))
+ # The fan stair shares its entire first edge with the omitted parapet span.
+ def spline(a,b,c,d):
+  for t in np.linspace(0,1,21):
+   e,f,g=mix(a,b,t),mix(b,c,t),mix(c,d,t)
+   yield mix(mix(e,f,t),mix(f,g,t),t)
+ path=list(spline(P(53.5,-W),P(53.5,-W-5),(109.42,-10.527),(118.72,-10.527)))
+ path+=list(spline(path[-1],(125.57,-10.527),(131.91,-14.78),(135.94,-19.46)))[1:]
+ steps=len(path)-1;start=level(51);rise=(start-.168)/steps
+ def section(j):
+  if j==0:return P(51,-W),P(56,-W)
+  return sidepoints(path,j,5+11.36*(j/steps)**3)
  for j in range(steps):
   lo=section(j);hi=section(j+1)
-  top=start-(start-.16)*j/steps;bottom=max(.141,top-.81)
+  top=start-rise*j;bottom=max(.126,top-.791)
   pts=[lo[0],hi[0],hi[1],lo[1]]
-  solid(pts,bottom,top-bottom,'F9F6EF' if j%2==0 else 'E6E4DB')
+  assert Polygon(pts).is_valid,j
+  solid(pts,bottom,top-bottom,'F9F6EF' if j%2==0 else 'E6E4DB','石材')
   for k in range(2):
-   parapet(flat(lo[k],top),flat(hi[k],top-.127))
-   tube(flat(lo[k],top),flat(hi[k],top-.127),.104,BR,6)
-  if j in (7,16,23):cyl(path[j],.35,.13,bottom-.112,'EAE5D6')
-  if j>22:
-   for k in [.28,.72]:slab(mix(lo[0],lo[1],k),.089,.079,top+.015,'63645A')
- # 水岸弧形看台
+   parapet(flat(lo[k],top),flat(hi[k],top-rise))
+   tube(flat(lo[k],top),flat(hi[k],top-rise),.096,BR,6,cap=False)
+  if j in (7,16,23,31):cyl(path[j],.35,.13,bottom-.125,'EAE5D6')
+  # The dark markers in the campus photo are on the risers.
+  for k in ([.22,.5,.78] if j>25 else [.28,.72]):
+   pt=mix(hi[0],hi[1],k)
+   step=unit(path[j],path[j+1])
+   tube(flat(add(pt,step,.004),top-.062),flat(add(pt,step,.019),top-.062),.037,'485052',8,mat='金属')
  for i in range(4):
-  ps=curve([(102+i*1.17,-18.91+i*.54),(114,-20.44+i*1.12),(124,-24.03+i*.88),(133+i*.65,-30.67+i*.39)],7)
+  ps=curve([(104+i*1.17,-20.16+i*.54),(114,-21.221+i*1.12),(124,-24.53+i*.88),(133+i*.65,-30.67+i*.39)],7)
   solid(geoline(ps,1.11),.132,.277+i*.337,'EAE7DE')
   rail(ps,.33,.409+i*.337,.075,'FCF9F2')
- # 供步行的近水矮桥
- a1=(69.83,-56.18);b1=(82.64,-20.48)
- strip(a1,b1,3.23,.81,.369,'CECBBE')
- a2=angle(a1,b1)
- for s in [-1,1]:
-  fence([loc(a1,a2,0,s*1.56),loc(b1,a2,0,s*1.56)],1.175,.868,AL,.45,.032,2)
- for v in [.22,.5,.79]:cyl(mix(a1,b1,v),.441,.03,.84,'D9D2C1')
- for u,r in [(a1,a2-pi/2),(b1,a2+pi/2)]:stairs(u,r,3.27,6,.172,.35,.142,BR)
- SKIP.extend([geoline([p,q,(104.31,36.92)],8.1),geoline(path,10),geoline([a1,b1],3.5),geoline([(77,-62),(78,-79)],7)])
- feature('状元桥',mix(p,q,.433),7.11,'地标','白色单拱跨越钟麟湖，向东分出弧形扇阶，南段接芝庭堂二层。',78,81,16,0)
-def skyways():
- for ps,name,desc,bear in [
-  ([(-72.49,56.57,7.86),(-72.46,67.71,7.85),(-72.81,87.48,7.45),(-73.01,108.61,7.43),(-72.69,116.17,7.44)],'洪湖路天桥','连接启沅楼与飞鸿楼的跨路连廊。',251),
-  ([(-142.19,-52.14,6.92),(-143.14,-42.41,6.93),(-146.41,-39.74,6.86),(-158.06,-42.35,6.89),(-173.75,-45.73,6.84),(-180.71,-49.37,6.83)],'中北路天桥','主场西侧学生公寓通往高一宿舍区。',175)]:
-  with group('05 桥与湖岸',name):
-   linepts=curve(ps,4)
-   elevated(linepts,4.26)
-   roof=[]
-   for j,(x,y,z) in enumerate(linepts):
-    sides=sidepoints(linepts,j,4.93)
-    if j%2==0:
-     for v in sidepoints(linepts,j,3.93):
-      cyl(v,.094,z,2.72,'D5DEDD',7)
-     if j not in (0,len(linepts)-1) and (y<78 or y>101) and not (-172<x<-152) and j%4==0:
-      cyl((x,y),.386,.108,z-.628,'F1EBD9',12)
-    pairs=[flat(sides[0],z+2.738),flat((x,y),z+3.18),flat(sides[1],z+2.738)]
-    if roof:
-     for k in range(2):quad(roof[k],pairs[k],pairs[k+1],roof[k+1],'E6EBE6')
-     for k in range(3):tube(roof[k],pairs[k],.076,'9DAEAC',5)
-    roof=pairs
-   SKIP.append(geoline([(x,y) for x,y,z in ps],6.3))
-   feature(name,ps[len(ps)//2][:2],10.61,'地标',desc,73,bear,23,2)
+ SKIP.extend([geoline([p,q,(104.31,36.92)],10.1),geoline(path,13),geoline([(77,-62),(78,-79)],7)])
+ feature('状元桥',P(28.5),7.36,'地标','一体式白色大桥。桥面与近水步道共用拱座，东侧从桥身分出扇阶，向南接芝庭堂二层。',76,105,18,0)
+
 def pavilion():
  c=(176.43,-72.08);a=-1.096
  def L(x,y):return loc(c,a,x,y)
@@ -228,11 +259,11 @@ def water():
  with group('05 桥与湖岸','状元桥 · 主桥与弧形扇阶'):zhuangyuan()
  with group('05 桥与湖岸','魁星亭'):pavilion()
  with group('05 桥与湖岸','钟麟湖 · 滨水护栏'):
+  passage=geoline([(76.91,-62.87),(101.93,-4.30)],8.92)
   for p in pieces(lake.buffer(.438)):
-   pts=list(p.exterior.simplify(.321).coords)
-   for j,(a,b) in enumerate(zip(pts,pts[1:])):
-    c=mix(a,b)
-    if 67<c[0]<106 or 107<c[0]<137 and c[1]>-36:continue
-    fence([a,b],.346,.926,'A6AFAA',.588,.033,2)
+   edge=LineString(p.exterior.simplify(.074).coords).difference(passage)
+   for arcpart in getattr(edge,'geoms',[edge]):
+    pts=list(arcpart.coords)
+    fence(pts,.346,.987,'878F91',.283,.026,3)
  gardens()
- skyways()
+ # Cross-street bridges are attached to real gallery openings in walklinks.

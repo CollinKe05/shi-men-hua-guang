@@ -5,11 +5,14 @@ from entrance import entrance
 from academic import academic
 from living import living
 from water import water
-from landscape import landscape
+from landscape import landscape,greenery,trim_canopies
+from monuments import monuments
+from rooms import project
 def main():
- import time
+ import time,subprocess
+ subprocess.run(['node','tools/texture-maps.mjs'],cwd=ROOT,check=True)
  start=time.monotonic()
- for f in [terrain,sports,entrance,academic,living,water,landscape,savegeo,saveglb]:
+ for f in [terrain,sports,entrance,academic,living,water,monuments,landscape,project,greenery,trim_canopies,savegeo,saveglb]:
   f()
   print(f.__name__,round(time.monotonic()-start,2),'seconds',flush=True)
 if __name__=='__main__':main()

@@ -222,7 +222,7 @@ def sign(txt,c,a,z,size,col='272D32',spacing=1.3,vertical=False,bold=False,mat=N
 INST=[]
 def inst(prototype,layer,name,p,z=0,a=0,s=1):
  INST.append((prototype,layer,name,p,z,a,(s,s,s) if isinstance(s,(int,float)) else s))
-FEATURES=[];FOOTPRINTS=[];SKIP=[];PATHS=[]
+FEATURES=[];FOOTPRINTS=[];SKIP=[];PATHS=[];HINGES=[];WINGS=[]
 def feature(name,p,h,category,brief,distance=96,bearing=160,elev=27,priority=1):
  FEATURES.append(dict(name=name,position=[round(p[0],2),h,round(p[1],2)],category=category,brief=brief,distance=distance,bearing=bearing,elev=elev,priority=priority))
 def occupy(ps,kind=None):
@@ -230,13 +230,50 @@ def occupy(ps,kind=None):
  SKIP.append(geom)
  if kind:FOOTPRINTS.append((STATE[1],kind,geom))
  return geom
+SURFACES={
+ '红砖':('red_brick',1.62,.63),'灰泥':('plastered_wall_04',3.10,.42),
+ '沥青':('asphalt_02',3.8,.62),'石材':('concrete_wall_007',2.87,.39),
+ '草地':('aerial_grass_rock',8.1,.44),'地砖':('square_floor',6.18,.51),
+ '木材':('wood_table_001',1.79,.34),'大理石':('concrete_wall_007',1.53,.1)
+}
 def saveglb():
  data=bytearray();views=[];access=[];meshes=[];nodes=[];sceneroot=[];layers={};materials=[];indices={}
+ images=[];textures=[];cache={}
+ def imageid(file):
+  if file in cache:return cache[file]
+  while len(data)%4:data.append(0)
+  ext='.png' if file=='leaf-spray' else '.jpg'
+  raw=(TEMP/'maps'/(file+ext)).read_bytes()
+  images.append(dict(name=file,bufferView=len(views),mimeType='image/png' if ext=='.png' else 'image/jpeg'))
+  textures.append(dict(name=file,source=len(images)-1))
+  views.append(dict(buffer=0,byteOffset=len(data),byteLength=len(raw)));data.extend(raw)
+  cache[file]=len(textures)-1
+  return cache[file]
  def materialid(name):
   if name in indices:return indices[name]
   indices[name]=len(materials)
-  rough,metal={'玻璃':(.24,.18),'水面':(.25,.08),'金属':(.38,.42),'植被':(.92,0),'铺装':(.94,0),'光伏':(.29,.23)}.get(name,(.76,0))
-  materials.append(dict(name=name,doubleSided=True,pbrMetallicRoughness={'roughnessFactor':rough,'metallicFactor':metal}))
+  rough,metal={'玻璃':(.19,.26),'水面':(.103,.316),'金属':(.38,.42),'植被':(.92,0),'铺装':(.94,0),'光伏':(.29,.23),
+               '铜像':(.417,.57),'鎏金':(.31,.54),'铸铁':(.43,.61),'大理石':(.44,0),'木材':(.81,0)}.get(name,(.98 if name in SURFACES else .76,0))
+  pbr=dict(roughnessFactor=rough,metallicFactor=metal)
+  mat=dict(name=name,doubleSided=True,pbrMetallicRoughness=pbr)
+  if name in ('廊窗','外窗'):
+   mat.update(alphaMode='BLEND')
+   pbr.update(baseColorFactor=[1,1,1,.31 if name=='廊窗' else .365],roughnessFactor=.227,metallicFactor=.13)
+  if name=='透光窗':
+   mat.update(emissiveFactor=[.46,.52,.53])
+   pbr.update(roughnessFactor=.19,metallicFactor=.095)
+  if name=='水面':mat['normalTexture']=dict(index=imageid('water-normal'),scale=.117)
+  if name in ('枝叶','树冠'):
+   pbr['baseColorTexture']=dict(index=imageid('leaf-spray' if name=='枝叶' else 'canopy'))
+   pbr['roughnessFactor']=.889
+   if name=='枝叶':mat.update(alphaMode='MASK',alphaCutoff=.37)
+  if name in SURFACES:
+   key,_,strength=SURFACES[name]
+   pbr['baseColorTexture']=dict(index=imageid(key+'-diff'))
+   pbr['metallicRoughnessTexture']=dict(index=imageid(key+'-arm'))
+   mat['occlusionTexture']=dict(index=imageid(key+'-arm'),strength=.51)
+   mat['normalTexture']=dict(index=imageid(key+'-normal'),scale=strength)
+  materials.append(mat)
   return len(materials)-1
  def accessor(ar,atype,comp,norm=False,bounds=False):
   while len(data)%4:data.append(0)
@@ -264,7 +301,18 @@ def saveglb():
   length=np.linalg.norm(n,axis=1,keepdims=True)
   n/=np.maximum(length,1e-18)
   n[length.ravel()<1e-18]=(0,1,0)
+  if mat in ('铜像','树冠'):
+   # Smooth coincident sculpt patches without rounding cut edges of the plinth.
+   _,slot=np.unique(v.view('V12').ravel(),return_inverse=True)
+   sn=np.zeros_like(v)
+   np.add.at(sn,slot,n)
+   sn=sn[slot]
+   sn/=np.maximum(1e-10,np.linalg.norm(sn,axis=1,keepdims=True))
+   smooth=np.sum(n*sn,axis=1)>.766
+   n[smooth]=sn[smooth]
   cl=np.array(colors,np.float32)[used]/255.
+  if mat in SURFACES:cl=np.minimum(1,cl*255/222)
+  if mat=='树冠':cl=np.minimum(1,cl*1.23)
   cl=np.where(cl<=.04045,cl/12.92,((cl+.055)/1.055)**2.4)
   cl=np.rint(255*cl).astype('u1')
   cl=np.column_stack([cl,np.full(len(cl),255,dtype='u1')])
@@ -273,7 +321,24 @@ def saveglb():
   _,u,inv=np.unique(k.view('V28').ravel(),return_index=True,return_inverse=True)
   v=v[u];n=n[u];cl=cl[u];f=inv.ravel()[f.ravel()]
   is16=len(v)<=65535
-  return dict(attributes=dict(POSITION=accessor(v,'VEC3',5126,bounds=True),NORMAL=accessor(n,'VEC3',5126),COLOR_0=accessor(cl,'VEC4',5121,True)),indices=accessor(f.astype('uint16' if is16 else 'uint32'),'SCALAR',5123 if is16 else 5125),material=materialid(mat))
+  attrs=dict(POSITION=accessor(v,'VEC3',5126,bounds=True),NORMAL=accessor(n,'VEC3',5126),COLOR_0=accessor(cl,'VEC4',5121,True))
+  if mat=='枝叶':
+   uv=np.array([[0,1],[1,1],[1,0],[0,0]],np.float32)[used[u]%4]
+   attrs['TEXCOORD_0']=accessor(uv,'VEC2',5126)
+  if mat=='树冠':
+   uv=np.stack([v[:,0]+.62*v[:,2],v[:,1]-.72*v[:,2]],axis=1)/2.61
+   attrs['TEXCOORD_0']=accessor(uv.astype('f4'),'VEC2',5126)
+  if mat in SURFACES or mat=='水面':
+   # Use metre-scale UVs. Wall U follows the true facade axis, V stays vertical.
+   tan=np.zeros_like(v);tan[:,0]=n[:,2];tan[:,2]=-n[:,0]
+   flatmask=np.abs(n[:,1])>.84
+   tan[flatmask]=np.array([1,0,0],np.float32)-n[flatmask,:1]*n[flatmask]
+   tan/=np.maximum(1e-12,np.linalg.norm(tan,axis=1,keepdims=True))
+   bitan=np.cross(tan,n)
+   uv=np.stack([(tan*v).sum(axis=1),(bitan*v).sum(axis=1)],axis=1)/(11.25 if mat=='水面' else SURFACES[mat][1])
+   attrs['TEXCOORD_0']=accessor(uv.astype('f4'),'VEC2',5126)
+   attrs['TANGENT']=accessor(np.column_stack([tan,-np.ones(len(tan),'f4')]),'VEC4',5126)
+  return dict(attributes=attrs,indices=accessor(f.astype('uint16' if is16 else 'uint32'),'SCALAR',5123 if is16 else 5125),material=materialid(mat))
  prototypes={}
  for (layer,name),mats in GROUPS.items():
   ps=[]
@@ -289,6 +354,8 @@ def saveglb():
   attach(layer,dict(name=name,mesh=prototypes[proto],translation=[p[0],z,p[1]],rotation=[0,-sin(a*.5),0,cos(a*.5)],scale=list(s)))
  while len(data)%4:data.append(0)
  gltf=dict(asset=dict(version='2.0',generator='Huangqi Campus / parametric reconstruction',copyright='Map data © OpenStreetMap contributors, ODbL 1.0'),scene=0,scenes=[{'name':'石门中学 · 黄岐本部','nodes':sceneroot}],nodes=nodes,meshes=meshes,materials=materials,accessors=access,bufferViews=views,buffers=[dict(byteLength=len(data))],extras=dict(originWGS84=[113.17904,23.12396],unit='meter',version='2024 alumni guide, visual reconstruction',features=FEATURES))
+ gltf.update(images=images,textures=textures)
+ gltf['extras'].update(hinges=HINGES,textureSource='Poly Haven, CC0',version='2.0 · 2024 导览图 / 2021–2026 影像复核')
  js=json.dumps(gltf,ensure_ascii=False,separators=(',',':')).encode()
  js+=b' '*(-len(js)%4)
  fn=OUT/'石门中学_黄岐本部.glb'

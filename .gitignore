@@ -1,2 +1,13 @@
 /figure/
 /.work/
+node_modules/
+/dist/
+/.wrangler/
+/public/assets/
+/src/generated.json
+/src/generated-sky.jpg
+*.tsbuildinfo
+__pycache__/
+.env*
+!.env.example
+.dev.vars*
