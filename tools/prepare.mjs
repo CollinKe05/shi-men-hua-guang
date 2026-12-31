@@ -13,7 +13,9 @@ const root='public/assets'
 const meta='src/generated.json'
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,12)
 const source=await readFile(input)
-const signature=hash(Buffer.concat([source,await readFile(new URL(import.meta.url)),await readFile('package-lock.json')]))
+// Existing Windows working trees may predate .gitattributes.
+const normalized=async path=>Buffer.from((await readFile(path,'utf8')).replaceAll('\r\n','\n'))
+const signature=hash(Buffer.concat([source,await normalized(new URL(import.meta.url)),await normalized('package-lock.json')]))
 await mkdir('src',{recursive:true})
 await mkdir(root,{recursive:true})
 const prev=await readFile(meta,'utf8').then(JSON.parse).catch(()=>({}))

@@ -1,6 +1,10 @@
 import * as T from 'three'
 import {atmosphereGLSL} from './atmosphere'
 import {batchShared} from './batch'
+import {StreetTrees} from './street-trees'
+import {markWindows,shadeWindows,glassLighting} from './street-fronts'
+import {ShopLights,shopSpillGLSL} from './shop-lights'
+import {pavingMaps,separatePaving,shadePaving} from './street-paving'
 
 type Row={mesh:T.InstancedMesh;proxy?:T.InstancedMesh;items:T.Matrix4[];tree:boolean;car:boolean;detail:boolean;reach:number;cut:number}
 const eye=new T.Vector3(),focus=new T.Vector3(),ball=new T.Sphere(),vp=new T.Matrix4(),view=new T.Frustum()
@@ -53,22 +57,38 @@ export class District{
  private prevTrees?:boolean
  private mirror=false
  private layer?:T.Object3D
+ private streetTrees?:StreetTrees
  private haze={value:new T.Color('#c8d6de')}
  private aerial={value:0}
  private night={value:0}
+ private shopLights=new ShopLights()
  readonly totals={buildings:0,trees:0,cars:0}
- constructor(root:T.Group){
+ constructor(root:T.Group,compact=false){
   const layer=root.children.find(l=>l.name.startsWith('13'))
   if(!layer)return
   this.layer=layer
   batchShared(layer)
+  const paving=pavingMaps(root)
+  let fronts:T.MeshStandardMaterial|undefined
   const seen=new Set<T.Material>()
   const proxies:T.InstancedMesh[]=[]
   layer.traverse(obj=>{
    if(!(obj instanceof T.Mesh))return
-   const material=obj.material as T.MeshStandardMaterial
+   let material=obj.material as T.MeshStandardMaterial
    obj.castShadow=false
    if(material.name!=='街墙')return
+   const ground=obj.name.includes('周边地面')
+   const facade=obj instanceof T.InstancedMesh&&/^(近邻住宅|街面细部)/.test(obj.name)
+   if(facade){
+    fronts??=material.clone()
+    obj.material=material=fronts
+    material.customProgramCacheKey=()=>'district-fronts-v1'
+   }
+   if(ground){
+    separatePaving(obj)
+    obj.material=material=material.clone()
+    material.customProgramCacheKey=()=>'district-paving-v1'
+   }
    if(!seen.has(material)){
     material.onBeforeCompile=shader=>{
      shader.uniforms.districtMist=this.haze
@@ -84,21 +104,18 @@ export class District{
      `)
      shader.fragmentShader=atmosphereGLSL+'varying vec3 streetPoint; uniform vec3 districtMist; uniform float districtAerial; uniform float districtDark;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
       float range=length(vViewPosition);
-      // Blue-green panes are part of the vertex-colour facade, so they can
-      // be lit individually without a point light or a draw call per window.
-      #if defined(USE_INSTANCING) || defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
-       if(districtDark>.002 && streetPoint.y>4.05 && diffuseColor.b>diffuseColor.r+.039 && diffuseColor.g>diffuseColor.r+.012 && abs(normal.y)<.97){
-        vec3 cell=floor(streetPoint/vec3(3.15,3.16,3.15));
-        vec3 pick=fract(cell*.1031);pick+=dot(pick,pick.yzx+33.33);
-        float dice=fract((pick.x+pick.y)*pick.z);
-        outgoingLight+=districtDark*step(.607,dice)*mix(vec3(.962,.602,.263),vec3(.536,.741,.926),step(.945,dice))*.878;
-       }
-      #endif
+      ${facade?glassLighting:''}
+      ${ground?shopSpillGLSL:''}
       float rim=edgeAir(streetPoint,range);
       float veil=mix(max(smoothstep(115.,774.,range)*.836,rim),.061,districtAerial);
       outgoingLight=mix(outgoingLight,airTint(districtMist,streetPoint,range),veil);
       #include <opaque_fragment>
      `)
+     if(ground){
+      shadePaving(shader,paving)
+      this.shopLights.bind(shader)
+     }
+     if(facade)shadeWindows(shader,paving.plasterMap.value)
     }
     seen.add(material)
    }
@@ -118,6 +135,7 @@ export class District{
     items.push(matrix)
    }
    obj.userData.transforms=items
+   if(facade)this.shopLights.add(markWindows(obj),items)
    obj.userData.tree=tree
    obj.userData.facade=detail
    obj.userData.district=true
@@ -130,6 +148,7 @@ export class District{
    this.tables.push({mesh:obj,proxy,tree,car,items,detail,reach:tree?8:house||detail?52:5,cut:tree?118:95})
   })
   if(proxies.length)layer.add(...proxies)
+  this.streetTrees=new StreetTrees(root,layer,compact,this.night,paving.stoneMap.value)
  }
  private setCount(mesh:T.InstancedMesh,count:number){
   mesh.count=count;mesh.visible=count>0
@@ -145,6 +164,7 @@ export class District{
   if(lighting)this.haze.value.copy(lighting)
   this.night.value=dark
   eye.copy(camera.position)
+  this.shopLights.update(eye,dark)
   this.aerial.value=T.MathUtils.smoothstep(eye.y,167,407)
   view.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   // The mirrored camera sees the virtual image below the waterline.
@@ -155,12 +175,15 @@ export class District{
    this.prevProjection.equals(camera.projectionMatrix)&&this.prevView.equals(camera.matrixWorldInverse))return
   this.prevProjection.copy(camera.projectionMatrix);this.prevView.copy(camera.matrixWorldInverse)
   this.prevTrees=vegetation;this.mirror=reflection
+  const close=this.streetTrees!
+  close.begin()
   for(const {mesh,proxy,items,tree,car,detail,reach,cut} of this.tables){
    if(tree&&!vegetation){mesh.visible=false;if(proxy)proxy.visible=false;continue}
    const distance=detail?159:(tree?443:car?342:785)+this.aerial.value*2600
    if(detail&&eye.y>220){mesh.visible=false;continue}
    let near=0,far=0
-   for(const item of items){
+   for(let i=0;i<items.length;i++){
+    const item=items[i]
     focus.setFromMatrixPosition(item)
     const d2=eye.distanceToSquared(focus)
     if(d2>distance*distance)continue
@@ -169,11 +192,13 @@ export class District{
      focus.y=-focus.y
      if(!view.intersectsSphere(ball.set(focus,reach+4)))continue
     }
+    if(tree&&d2<close.radiusSq&&close.add(mesh.userData.feet[i],item,d2))continue
     if(proxy&&d2>cut*cut)proxy.setMatrixAt(far++,item)
     else mesh.setMatrixAt(near++,item)
    }
    this.setCount(mesh,near)
    if(proxy)this.setCount(proxy,far)
   }
+  close.finish()
  }
 }

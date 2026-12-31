@@ -198,7 +198,7 @@ async function load(){
   if(green||props)batchShared(layer);
  }
  water=new ReflectedWater(root,low?0:mobile()||integrated?1:2);
- district=new District(root);habitat=new Habitat(root);
+ district=new District(root,low||mobile()||integrated);habitat=new Habitat(root);
  document.documentElement.dataset.district=String(district.totals.buildings);
  lights=new EveningLights(root);scene.add(lights.layer);
  gates=new Gates(root);scene.add(root);

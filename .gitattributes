@@ -1,0 +1,19 @@
+# Keep release inputs byte-identical on Windows and UNIX checkouts.
+*.ts text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.jsonc text eol=lf
+*.geojson text eol=lf
+*.sha256 text eol=lf
+public/_headers text eol=lf
+model/*.html -diff
+*.zip binary
+*.glb binary
+*.blend binary
+*.hdr binary
+*.mp4 binary
+*.png binary
+*.jpg binary

@@ -147,6 +147,96 @@ test('切换周边只改变校外碰撞，切换树木不影响建筑，全景�
  assert.ok(detail.every(m=>!m.visible))
  assert.equal(nav.floorAt(-21,-145,.16),hall)
 })
+test('周边沥青、石板和道路标线在压缩还原后仍有独立高度',()=>{
+ let paving
+ outside.traverse(m=>{if(m.geometry?.hasAttribute('streetFinish'))paving=m})
+ assert.ok(paving)
+ const {position,streetFinish,color}=paving.geometry.attributes
+ const floors=new Map([[0x888b8a,[.072,1]],[0xc7c3b9,[.061,3]],[0xdddcd1,[.082,0]],
+   [0x88ab72,[.078,2]],[0xf6f2df,[.083,0]]])
+ const tested=new Set(),p=new T.Vector3(),c=new T.Color()
+ for(let i=0;i<position.count;i++){
+  const code=c.fromBufferAttribute(color,i).getHex()
+  if(!floors.has(code))continue
+  const [y,kind]=floors.get(code)
+  p.fromBufferAttribute(position,i).applyMatrix4(paving.matrixWorld)
+  assert.ok(Math.abs(p.y-y)<.0001,code.toString(16))
+  assert.equal(streetFinish.getX(i),kind)
+  tested.add(code)
+ }
+ assert.equal(tested.size,floors.size)
+})
+
+test('行道树细节对准原树位，枝叶留出通行高度，鸟瞰和关闭树木时卸下近景',()=>{
+ const street=camera(-235,1.7,-25.7,-265,1.7,-25.7)
+ district.update(street,true,true)
+ const trees=outside.children.filter(m=>m.name.startsWith('街边近景_'))
+ const wells=outside.children.filter(m=>m.name==='行道树根部')
+ const feet=outside.children.filter(m=>m.userData.tree&&m.userData.feet).flatMap(m=>m.userData.feet)
+ const trunks=trees.filter(m=>m.material.name==='植被')
+ assert.ok(trunks.length>0&&wells.length===trunks.length)
+ assert.equal(feet.length,district.totals.trees)
+ const matrix=new T.Matrix4(),active=new Set()
+ for(const tree of trunks){
+  const leaves=trees.find(m=>m.material.name==='枝叶'&&m.instanceMatrix===tree.instanceMatrix)
+  const well=wells.find(m=>m.instanceMatrix===tree.instanceMatrix)
+  assert.ok(tree.userData.proxy&&leaves&&well)
+  assert.equal(well.count,leaves.count)
+  assert.ok(tree.count>=leaves.count&&leaves.count<=60)
+  for(let i=0;i<tree.count;i++){
+   tree.getMatrixAt(i,matrix)
+   const [x,y,z]=new T.Vector3().setFromMatrixPosition(matrix).toArray()
+   const base=feet.find(p=>Math.hypot(p.x-x,p.z-z)<.001)
+   assert.ok(base&&!active.has(base))
+   active.add(base)
+   assert.ok(Math.abs(y+.044-base.y)<.001)
+   if(i<leaves.count)assert.ok(leaves.geometry.boundingBox.min.y*matrix.elements[5]+y-base.y>2)
+  }
+ }
+ assert.ok(active.size>6&&wells.some(w=>w.count>0))
+ district.update(street,true,false)
+ assert.ok([...trees,...wells].every(m=>!m.visible))
+ district.update(camera(17,1110,401,17,0,-91),true,true)
+ assert.ok([...trees,...wells].every(m=>!m.visible))
+})
+
+test('橱窗与楼房窗格分开，切换夜景只更新附近店面的地面光照',()=>{
+ const panes=[0,0,0],c=new T.Color()
+ for(const m of outside.children){
+  const {pane,color}=m.geometry?.attributes??{}
+  if(!pane)continue
+  for(let i=0;i<pane.count;i++){
+   const kind=pane.getZ(i)
+   if(!kind)continue
+   assert.ok(kind===1||kind===2)
+   assert.ok(Number.isFinite(pane.getW(i))&&pane.getY(i)>=0&&pane.getY(i)<=1)
+   if(kind===2){
+    assert.ok(pane.getX(i)>=0&&pane.getX(i)<=1)
+    assert.notEqual(c.fromBufferAttribute(color,i).getHex(),0x606e6d)
+   }
+   panes[kind]++
+  }
+ }
+ assert.ok(panes[1]>2000&&panes[2]>600)
+ const lights=district.shopLights
+ assert.equal(lights.rows.reduce((s,row)=>s+row.shops.length*4,0),panes[2])
+ const street=camera(-235,1.7,-25.7,-265,1.7,-25.7)
+ const before=lights.map.version
+ district.update(street,true,true,undefined,0)
+ assert.equal(lights.map.version,before)
+ district.update(street,true,true,undefined,1)
+ const version=lights.map.version,initial=lights.map.image.data.slice()
+ assert.equal(version,before+1)
+ for(const ch of [0,1])assert.ok(initial.some((v,i)=>v>64&&i%2===ch))
+ district.update(camera(-226,1.7,-20,-225,2,-19),true,true,undefined,.54)
+ assert.equal(lights.map.version,version)
+ district.update(camera(-198,1.7,-20,-225,2,-19),true,true,undefined,1)
+ assert.equal(lights.map.version,version+1)
+ assert.notDeepEqual(lights.map.image.data,initial)
+ district.update(street,true,true,undefined,1)
+ assert.deepEqual(lights.map.image.data,initial)
+})
+
 test('每个街区视角均可落地并沿面向方向行走',()=>{
  assert.equal(new Set(districtViews.map(d=>d.key)).size,districtViews.length)
  for(const v of districtViews){

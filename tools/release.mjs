@@ -1,5 +1,5 @@
 import {readFile,readdir,writeFile} from 'node:fs/promises'
-import {join,relative} from 'node:path'
+import {basename,join,relative} from 'node:path'
 import {zipSync,unzipSync} from 'fflate'
 import {createHash} from 'node:crypto'
 const out='model/石门华光_Pages.zip'
@@ -24,4 +24,6 @@ for(const [name,bytes] of Object.entries(entries)){
  if(!Buffer.from(bytes).equals(proof[name]))throw Error('压缩校验失败 '+name)
 }
 await writeFile(out,file)
-console.log(out+' · '+Object.keys(proof).length+' 项 · '+file.byteLength+' B · SHA-256 '+createHash('sha256').update(file).digest('hex'))
+const checksum=createHash('sha256').update(file).digest('hex')
+await writeFile(out.replace(/\.zip$/,'.sha256'),checksum+'  '+basename(out)+'\n')
+console.log(out+' · '+Object.keys(proof).length+' 项 · '+file.byteLength+' B · SHA-256 '+checksum)
