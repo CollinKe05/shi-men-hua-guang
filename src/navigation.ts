@@ -1,7 +1,9 @@
 import * as T from 'three'
 import {MeshBVH,CENTER} from 'three-mesh-bvh'
-import {hinges,entries,buildings,toLocal,fromLocal,type Point,type Wing} from './plans'
+import {hinges,entries,buildings,toLocal,fromLocal,type Point,type Wing,type Room} from './plans'
+import type {Obstacle} from './interior-kit'
 
+export type StreetPlan={homes:Obstacle[];cars:Obstacle[]}
 type Gate={node:T.Group;sign:number;closed:number;origin:Point;length:number;amount:number}
 export const eyeHeight=1.64
 const entryAngle=.766
@@ -69,26 +71,31 @@ export class Gates{
 function collect(root:T.Object3D){
  // Store each decoded vertex just once, with a compact triangle index. Do
  // not build a second, unindexed 9-number array for every campus triangle.
- type Body={x:number;z:number;radius:number;foliage:boolean;width:number;depth:number;angle:number}
- const hard:T.Mesh[]=[],liquid:T.Mesh[]=[],items=new Map<number,Body[]>()
+ type Body={x:number;z:number;radius:number;foliage:boolean;street:boolean;width:number;depth:number;angle:number}
+ const district=root.children.find(l=>l.name.startsWith('13'))
+ const lots:StreetPlan={homes:[],cars:[]}
+ const hard:T.Mesh[]=[],nearby:T.Mesh[]=[],liquid:T.Mesh[]=[],items=new Map<number,Body[]>()
  const inst=new T.Matrix4(),v=new T.Vector3(),xAxis=new T.Vector3(),zAxis=new T.Vector3()
  const cell=(x:number,z:number)=>Math.floor(x/5)*8192+Math.floor(z/5)
  root.updateMatrixWorld(true)
  root.traverse(o=>{
-  if(!(o instanceof T.Mesh)||o.userData.proxy)return
+  if(!(o instanceof T.Mesh)||o.userData.proxy||o.userData.facade)return
   const name=o.material.name
-  if(['枝叶','树冠','光伏','鎏金','透光窗'].includes(name))return
+  if(['羽毛','鱼鳞','枝叶','树冠','花瓣','光伏','鎏金','透光窗'].includes(name))return
   if(o instanceof T.InstancedMesh){
    if(o.name.startsWith('灌丛')||o.name.startsWith('花灌木')||o.userData.proxy)return
-   const foliage=name==='植被'
-   const bench=o.name.includes('长凳')||o.name.includes('木凳')
+   const foliage=name==='植被'||o.userData.tree===true
+   const bench=/长凳|木凳|近邻住宅|街边车辆|树池|绿篱/.test(o.name)
+   const index=o.name.includes('近邻住宅')?lots.homes:o.name.includes('街边车辆')?lots.cars:undefined
    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
    const bounds=o.geometry.boundingBox!
    for(let i=0;i<(o.userData.feet?.length??o.count);i++){
-    o.getMatrixAt(i,inst);inst.premultiply(o.matrixWorld)
+    if(o.userData.transforms)inst.copy(o.userData.transforms[i])
+    else o.getMatrixAt(i,inst)
+    inst.premultiply(o.matrixWorld)
     v.setFromMatrixPosition(inst)
     const p=o.userData.feet?.[i]??v
-    const item={x:p.x,z:p.z,radius:foliage?.462:.319,foliage,width:0,depth:0,angle:0}
+    const item={x:p.x,z:p.z,radius:foliage?.462:.319,foliage,street:o.userData.district===true,width:0,depth:0,angle:0}
     if(bench){
      bounds.getCenter(v).applyMatrix4(inst)
      xAxis.setFromMatrixColumn(inst,0);zAxis.setFromMatrixColumn(inst,2)
@@ -96,9 +103,11 @@ function collect(root:T.Object3D){
      item.width=xAxis.length()*(bounds.max.x-bounds.min.x)
      item.depth=zAxis.length()*(bounds.max.z-bounds.min.z)
      item.radius=Math.hypot(item.width,item.depth)/2+.227
+     index?.push(item)
     }
     const key=cell(item.x,item.z)
-    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+    const cells=Math.ceil(item.radius/5)
+    for(let dx=-cells;dx<=cells;dx++)for(let dz=-cells;dz<=cells;dz++){
      const id=key+8192*dx+dz
      if(!items.has(id))items.set(id,[])
      items.get(id)!.push(item)
@@ -107,7 +116,9 @@ function collect(root:T.Object3D){
    return
   }
   for(let p:T.Object3D|null=o;p;p=p.parent)if(p.name.startsWith('铰链_'))return
-  ;(name==='水面'?liquid:hard).push(o)
+  let local=false
+  for(let p:T.Object3D|null=o;p;p=p.parent)if(p===district){local=true;break}
+  ;(name==='水面'?liquid:local?nearby:hard).push(o)
  })
  function tree(objects:T.Mesh[]){
   const count=objects.reduce((n,o)=>n+o.geometry.attributes.position.count,0)
@@ -130,17 +141,18 @@ function collect(root:T.Object3D){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(xyz,3))
   geo.setIndex(new T.BufferAttribute(index.subarray(0,k),1))
-  return new MeshBVH(geo,{strategy:CENTER})
+  return new MeshBVH(geo,{strategy:CENTER,maxDepth:56})
  }
  function street(x:number,z:number,vegetation:boolean){
   return items.get(cell(x,z))?.some(p=>{
-   if(p.foliage&&!vegetation||(x-p.x)**2+(z-p.z)**2>p.radius*p.radius)return false
+   if(p.street&&!district?.visible||p.foliage&&!vegetation||(x-p.x)**2+(z-p.z)**2>p.radius*p.radius)return false
    if(!p.width)return true
    const q=toLocal(p,x,z)
    return Math.max(0,Math.abs(q.x)-p.width/2)**2+Math.max(0,Math.abs(q.z)-p.depth/2)**2<.221**2
   })??false
  }
- return {world:tree(hard),wet:tree(liquid),street}
+ const neighbors=nearby.length?tree(nearby):undefined
+ return {world:tree(hard),get surroundings(){return district?.visible?neighbors:undefined},wet:tree(liquid),street,lots}
 }
 
 export class CampusNav {
@@ -151,8 +163,11 @@ export class CampusNav {
  private s=new T.Vector3()
  private t=new T.Vector3()
  furniture?: (p:Point,foot:number)=>boolean
+ indoor?: (p:Point,foot:number)=>{building:string;room:Room;elevation:number}|undefined
+ platform?: (p:Point,foot:number)=>number|undefined
  vegetation=true
  constructor(root:T.Group,private gates:Gates){this.data=collect(root)}
+ get streetPlan(){return this.data.surroundings?this.data.lots:undefined}
  private occupied(x:number,y:number,z:number){
   if(this.gates.intersects({x,z}))return true
   if(y<2.81&&this.data.street(x,z,this.vegetation))return true
@@ -160,17 +175,24 @@ export class CampusNav {
   const r=.221
   this.axis.start.set(x,y+.515,z);this.axis.end.set(x,y+1.555,z)
   this.envelope.min.set(x-r,y+.515-r,z-r);this.envelope.max.set(x+r,y+1.555+r,z+r)
-  return this.data.world.shapecast({
+  const hit=(tree:MeshBVH)=>tree.shapecast({
     intersectsBounds:box=>box.intersectsBox(this.envelope),
     intersectsTriangle:tri=>tri.closestPointToSegment(this.axis,this.s,this.t)<r
   })
+  return hit(this.data.world)||!!(this.data.surroundings&&hit(this.data.surroundings))
  }
  floorAt(x:number,z:number,foot:number){
   this.ray.origin.set(x,foot+.284,z)
-  const hit=this.data.world.raycastFirst(this.ray,T.DoubleSide,0,.667)
-  if(!hit||hit.point.y<.035||Math.abs(hit.face?.normal.y??0)<.60)return null
-  const y=hit.point.y
-  if(this.data.wet.raycastFirst(this.ray,T.DoubleSide,0,Math.max(0,hit.distance+.019)))return null
+  const school=this.data.world.raycastFirst(this.ray,T.DoubleSide,0,.667)
+  const outside=this.data.surroundings?.raycastFirst(this.ray,T.DoubleSide,0,.667)
+  const hit=outside&&(!school||outside.distance<school.distance)?outside:school
+  const platform=this.platform?.({x,z},foot)
+  // Elevated stages can be above the short structural ray. Resolve both
+  // sources with identical ascent and descent limits, including side edges.
+  const y=Math.max(hit?.point.y??-Infinity,platform??-Infinity)
+  if(y<.035||y>foot+.284||y<foot-.383)return null
+  if(hit&&y===hit.point.y&&Math.abs(hit.face?.normal.y??0)<.60)return null
+  if(this.data.wet.raycastFirst(this.ray,T.DoubleSide,0,Math.max(0,this.ray.origin.y-y+.019)))return null
   return this.occupied(x,y,z)?null:y
  }
  spawn(x:number,z:number,foot=.153){

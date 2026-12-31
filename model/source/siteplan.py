@@ -2,6 +2,7 @@
 from core import *
 from shapely.geometry import mapping
 from shapely.ops import polygonize
+from shapely import set_precision
 GIS=ROOT/'figure/石门中学_黄岐本部/地图_OSM'
 osm=json.loads(Path(__file__).with_name('basemap.json').read_text(encoding='utf-8'))
 def xy(p):return (round((p['lon']-113.17904)*102425,3),round((23.12396-p['lat'])*110750,3))
@@ -13,6 +14,10 @@ main_old,south,west=parcels
 main=main_old.union(Polygon([(-65,-45),(-9,-74),(115,-37),(90,70),(49.7,78.8),(-12,78.65),(-72,79.25)]))
 campus=union_all([main,south,west])
 A=.766;O=(76.5,-152.4)
+# Opposing openings use the same crossing centre even if a gatehouse moves.
+HONGHU_X=-113.11
+FEIHONG_GATE_Y=101.562
+FEIHONG_LODGE=(HONGHU_X-7.046,FEIHONG_GATE_Y+1.479)
 def ax(x,y):return loc(O,A,x,y)
 track=(-47.35,-147.35);at=.156
 def tr(x,y):return loc(track,at,x,y)
@@ -26,6 +31,13 @@ roads=[('洪湖路',[(-194,90.8),(-160,90.8),(-104,90.6),(-53,90.3),(8,89),(186,
 def geoline(ps,w,curvepts=0,rounded=False):
  return LineString(curve(ps,curvepts) if curvepts else ps).buffer(w/2,cap_style=1 if rounded else 2,join_style=1 if rounded else 2,quad_segs=4)
 def block(p,w,d,a=0):return Polygon(corners(p,w,d,a))
+def map_rings(geometry,epsilon=.16):
+ # Round the connected geometry before splitting into rings. Rounding the
+ # vertices one by one let a curb cross its adjacent hole on the mini-map.
+ snapped=set_precision(geometry.simplify(epsilon),.01)
+ assert snapped.is_valid,'小地图轮廓交叉'
+ return [[[[round(x,2),round(z,2)] for x,z in ring.coords] for ring in [p.exterior,*p.interiors]] for p in pieces(snapped) if p.area>.84]
+river=block(ax(0,-194.281),226.59,76.55,A)
 def path(ps,w=4,c=PAVE,rounds=0,z=.105,trim=True):
  g=geoline(ps,w,rounds,True)
  PATHS.append((g,z,c,trim))
@@ -52,7 +64,12 @@ def walkways():
  path([(-151,-39),(-117,-36),(-76,-30),(-31,-24),(-12,-25),(22,-25),(44,-26),(56,-23),(67,-16),(94,-14),(131,-17),(154,-20)],5.4,'CECBBE',3)
  # 老宿舍区和附属院落
  path([(-151,-37),(-153,-2),(-153,33),(-151,67),(-139,74),(-117,75),(-114,90)],4,'C5C2B5',3)
- path([(-114,82),(-114,41),(-114,1),(-107,-30)],6)
+ path([(-114,84),(-114,61)],8.1)
+ yard(block((-114.765,52.8),16.727,22.7),'D6CDB9')
+ yard(block((-114.723,80.685),11.587,6.68),'C5C0B5')
+ for s in (-1,1):path([(-114,62),(-114.83+5.89*s,52.75),(-114,40)],4.31,rounds=4)
+ path([(-114,42),(-114,1),(-107,-30)],6)
+ path([(-114,37.08),(-105.98,37.08)],7.61)
  path([(-144,40),(-120,41),(-115,39)],4)
  path([(-42,-51),(-39,-27),(-41,-4),(-46,26),(-48,61),(-52,83)],5.4)
  path([(-148,-.8),(-122,-.2),(-104,1),(-76,4),(-41,4),(-12,7),(10,10),(24,10)],4)
@@ -67,7 +84,9 @@ def walkways():
  # 独立两区
  path([(-173,-51),(-173,-114),(-165,-136),(-157,-171),(-156,-196)],4,rounds=3)
  path([(-198,-141),(-175,-140),(-163,-135)],4)
- path([(-160,92),(-158,105),(-133,106),(-110,106),(-83,105),(-65,107)],5.5,rounds=3)
+ path([(-165,107),(-134,107),(-113,108),(-83,105),(-65,107)],5.5,rounds=3)
+ path([(HONGHU_X,82.736),(HONGHU_X,104.113),(HONGHU_X,114.232),(-109.24,128),(-109.19,139)],7.816,rounds=3)
+ yard(block((HONGHU_X,100.811),15.672,7.46),'C5C0B5')
  path([(-165,109),(-165,161),(-164,251),(-154,262),(-115,271)],4,rounds=5)
  path([(-57,110),(-57,174),(-57,260)],3)
  path([(-159,154),(-115,155),(-70,157),(-57,156)],3)
@@ -82,17 +101,21 @@ GROUND={}
 def terrain():
  walkways()
  highway=union_all([geoline(ps,w+5) for name,ps,w in roads])
- land=union_all([campus,highway,block(ax(0,-104),123,32,A)])
+ from district import extra_water
+ land=union_all([campus,highway,river,block(ax(0,-104),123,32,A),block(ax(0,-144),226,28,A)])
  outline=land.buffer(13,quad_segs=5).buffer(-10,quad_segs=4)
  outline=union_all([Polygon(p.exterior) for p in pieces(outline)]).simplify(.15)
  with group('01 场地','校园沙盘 · 底座'):
   solid(outline.buffer(-.3,quad_segs=3),-6.3,1.1,'4D645F')
   solid(outline,-5.2,.34,'C29B60')
   solid(outline.buffer(.12,quad_segs=3),-4.86,3.9,'CCBFA8')
-  solid(outline,-.96,.95,'E8E0CF',bot=False)
-  plane(outline,.0,'A7B99A')
+  dry=outline.difference(lake.union(river).union(extra_water))
+  solid(dry,-.96,.95,'E8E0CF',bot=False)
+  plane(dry,.0,'A7B99A')
+  plane(lake,-.624,'2E574F')
+  plane(river,-.887,'4B6353')
   # 岸线实际挖出，下沉的水面
-  solid(outline.difference(lake),.007,.043,'ACBD8D',bot=False)
+  solid(dry,.007,.043,'ACBD8D',bot=False)
   plane(campus.difference(lake),.061,LAWN,'草地')
   solid(lake.buffer(.52).difference(lake),.051,.25,'BDB4A0')
   solid(lake.buffer(.65).difference(lake.buffer(-.1)),.291,.068,'F6E7D2')
@@ -114,8 +137,8 @@ def terrain():
     p,q=[g.interpolate(v).coords[0] for v in (t,t+2.6)]
     for sep in ((-.24*w,.24*w) if w>12 else (0,)):
      slab(loc(mix(p,q),angle(p,q),0,sep),2.6,.14,.078,'F5EBD5',angle(p,q))
-  zebra((-112.5,90.6),0,10,12.1);zebra((-161.2,-50),pi/2+.125,8,7.4)
-  zebra(ax(0,-122),A,14,11)
+  zebra((-161.2,-50),pi/2+.125,8,7.4)
+  zebra(ax(0,-123.85),A+pi/2,22,8.807)
   SKIP.append(highway)
  GROUND.update(outline=outline,highway=surface)
  return outline

@@ -8,10 +8,20 @@ def dorms():
   if not towers:return h
   for k in range(max(1,int(w/25))):
    u=loc(c,a,(k+.5-.5*max(1,int(w/25)))*w/max(1,int(w/25)),corr*(d/2+.26))
-   box(u,3.79,1.32,.133,h+1.28,'EDF0E6',a)
+   # A centre bay straddles the gallery entrance in the short dorm
+   # and the west courtyard. Frame the ramp with a portico at ground level.
+   portal=2*k+1==max(1,int(w/25))
+   bottom=3.151 if portal else .133
+   box(u,3.79,1.32,bottom,h+1.413-bottom,'EDF0E6',a)
    v=loc(u,a,0,corr*.658)
-   box(v,2.84,.105,.45,h+.88,'8AB6C8',a)
-   for j in range(levels):
+   if portal:
+    for s in (-1,1):
+     box(loc(u,a,1.701*s),.388,1.32,.121,3.031,'EDF0E6',a)
+     box(loc(u,a,1.701*s,corr*.067),.415,1.474,.116,.376,'B5C3C1',a)
+    box(loc(v,a,0,corr*.083),3.973,.248,2.958,.194,'719EA9',a)
+    box(loc(u,a,0,.077*corr),3.83,1.485,2.954,.205,'E2E6D9',a)
+   box(v,2.84,.105,bottom+.317,h+1.013-bottom,'8AB6C8',a)
+   for j in range(int(portal),levels):
     window(loc(v,a,0,corr*.061),a+(pi if corr>0 else 0),2.03,1.13+3.29*j,1.53,GLASS,BONE,2,False,False)
    box(u,4.28,1.57,h+1.36,.29,'F4F0E2',a)
    # 有天窗的白色三角形小山墙
@@ -83,21 +93,21 @@ def qiyuan():
  H=3.72
  for s in [-1,1]:
   bar(L(0,s*19.23),a,52.21,12.06,6,'qiyuan',H=H,corr=-s,plant=False,solar=2 if s<0 else 0,air=True)
-  bar(L(s*20.488,0),a+pi/2,26.39,11.28,6,'qiyuan',H=H,corr=s,ends=False,plant=False)
+  bar(L(-s*20.488,0),a+pi/2,26.39,11.28,6,'qiyuan',H=H,corr=-s,ends=False,plant=False)
   for t in (-1,1):
    tower(L(s*22.75,t*19.5),a,7.2,12.87,23.412,'qiyuan',rows=6,grooves=False)
- # 外凸弧廊，朝东，左右楼梯间
+ # 外凸弧廊，面向西侧的南门内广场，左右楼梯间
  for s in [-1,1]:
-  B(26.38,13.51*s,2.63,5.83,.13,24.33,'E6DECA')
+  B(-26.38,13.51*s,2.63,5.83,.13,24.33,'E6DECA')
   for j,ch in enumerate('任重道远' if s>0 else '毋忘奋斗'):
    z=H*(4-j)+.45
-   B(27.714,13.51*s,.139,4.78,z,2.466,'7DBBD6')
-   sign(ch,L(27.831,13.51*s),a+pi/2,z+1.18,1.44,'F5EEDC')
+   B(-27.714,13.51*s,.139,4.78,z,2.466,'7DBBD6')
+   sign(ch,L(-27.831,13.51*s),a-pi/2,z+1.18,1.44,'F5EEDC')
  # 弧廊、清泉旁露天梯与栏杆按照楼层完成面统一生成。
- stairs(L(30.72,0),a+pi/2,16.57,3,.117,.348)
- B(30.575,0,.317,8.41,7.678,1.143,'90C6D9')
- sign('启沅楼',L(30.76,0),a+pi/2,8.24,.939,'263D4E',1.61)
- feature('启沅楼',L(2,-19.38),24.46,'教学','六层蓝白围廊与弧形门厅，中庭有清泉鱼池。楼层取自地图，门厅方向与层高按影像推定。',112,81,33,0)
+ stairs(L(-30.72,0),a-pi/2,16.57,3,.117,.348)
+ B(-30.575,0,.317,8.41,7.678,1.143,'90C6D9')
+ sign('启沅楼',L(-30.76,0),a-pi/2,8.24,.939,'263D4E',1.61)
+ feature('启沅楼',L(2,-19.38),24.46,'教学','六层蓝白围廊与弧形门厅，中庭有清泉鱼池。楼层取自地图，弧廊朝南门内侧的朴素之石，层高按影像推定。',112,256,33,0)
 
 def dining():
  pts=orient(ways[1416528710][:-1]);g=Polygon(pts);H=4.28
@@ -163,14 +173,9 @@ def feihong():
  bar(c,a,90.23,12.87,6,'feihong',H=H,corr=-1,pilotis=True,solar=3,windows=False,ends=False,air=False)
  bar((-143.72,126.81),.009,25.45,23.36,6,'feihong',H=H,corr=1,plant=False,air=True)
  segment((-69.68,110.71),(-69.99,140.23),10.71,6,'feihong',H=H,corr=1,plant=True,ends=False)
- for j in range(6):
-  y=6.435
-  for k in range(23):
-   x=(k-11)*3.68
-   if j:
-    if k%3==2:ac(L(x,y+.237),a+pi,.43+H*j)
-    window(L(x,y),a+pi,2.62,j*H+1.105,1.82,'52AAA1','CFC9A6',3,True)
-  if j:box(L(0,6.54),90.86,.31,H*j,.216,'E6D0AB',a)
+ # Window rows and air conditioners follow the actual room openings.
+ # Retain only the outside slab bands, buttresses and signature arches.
+ for j in range(1,6):box(L(0,6.54),90.86,.31,H*j,.216,'E6D0AB',a)
  for s in [-1,1]:
   x=28.56*s
   box(L(x,6.87),4.29,1.81,.133,H*6+1.065,'EDDBB7',a)
@@ -188,12 +193,12 @@ def feihong():
  sign('飞鸿楼',L(0,7.413),a+pi,H*6+.186,.961,'FFF5D7',1.64)
  # 北庭铺装及绿地
  slab((-105.13,122.19),54.72,31.15,.124,'DAD9C6',a)
- for s in [-1,1]:
-  box((-105.13+16.45*s,122.31),17.87,19.72,.129,.239,'E2D9BF',a)
-  slab((-105.13+16.45*s,122.31),17.02,18.83,.373,'96AC67',a)
+ for x,w in [(-123.676,14.091),(-93.376,18.11)]:
+  box((x,122.31),w,19.72,.129,.239,'E2D9BF',a)
+  slab((x,122.31),w-.85,18.83,.373,'96AC67',a)
   for j in range(3):
-   inst('香樟'+str(j),'09 植被','飞鸿楼中庭树',(-105.13+16.45*s,115.47+j*6.47),.377,R(0,pi2),R(.811,1.038))
-  occupy(block((-105.13+16.45*s,122.31),17.87,19.72,a))
+   inst('香樟'+str(j),'09 植被','飞鸿楼中庭树',(x,115.47+j*6.47),.377,R(0,pi2),R(.811,1.038))
+  occupy(block((x,122.31),w,19.72,a),'花坛')
  feature('飞鸿楼',c,23.01,'教学','洪湖路南侧，底层架空、蓝绿色窗带和两端折翼。屋顶与窗格按俯视及球场照片还原。',136,169,27,0)
 def living():
  dorms()

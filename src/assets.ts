@@ -39,7 +39,7 @@ export async function readCampus(progress:(s:string)=>void){
 
 // Small procedural equirectangular sky for diffuse / specular IBL and ray tracing.
 // The directional sun is added separately, avoiding a double highlight.
-export function daylight(warm:boolean){
+export function daylight(warm:boolean,night=false){
  const w=256,h=128,pixels=new Float32Array(w*h*4)
  const zenith=new T.Color(warm?0x7391b5:0x659bca)
  const ground=new T.Color(warm?0xb69a78:0x95a18b)
@@ -53,11 +53,12 @@ export function daylight(warm:boolean){
    tmp.lerp(blue,Math.max(0,cloud-.19)*.52*(1-e))
    tmp.multiplyScalar(1.06+.13*(1-e))
   }else tmp.copy(horizon).lerp(ground,Math.min(1,-e*5)).multiplyScalar(.45+.55*Math.exp(e*7))
+  if(night)tmp.multiply(new T.Color(0x687cab))
   const i=(y*w+x)*4;tmp.toArray(pixels,i);pixels[i+3]=1
  }
  const texture=new T.DataTexture(pixels,w,h,T.RGBAFormat,T.FloatType)
  texture.mapping=T.EquirectangularReflectionMapping;texture.colorSpace=T.LinearSRGBColorSpace
  texture.minFilter=T.LinearFilter;texture.magFilter=T.LinearFilter;texture.needsUpdate=true
- texture.name=warm?'黄昏天光':'日间天光'
+ texture.name=night?'月色天光':warm?'黄昏天光':'日间天光'
  return texture
 }

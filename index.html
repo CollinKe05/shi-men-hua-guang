@@ -46,12 +46,20 @@
   <button id="outdoors"><svg><use href="#i-gate"/></svg>返回校园</button>
   <button id="sectionView"><svg><use href="#i-rooms"/></svg>楼层剖面</button>
   <button id="firstPerson"><svg><use href="#i-walk"/></svg>进房间</button>
+  <button id="roomRoute" class="fromHere" title="从当前位置步行去别处 (G)" aria-haspopup="dialog" aria-controls="wayfinder">带路</button>
  </div>
  <div id="views" class="surface">
   <button data-mode="over" class="on" title="恢复全校视角 (H)"><svg><use href="#i-over"/></svg>鸟瞰</button>
   <button data-mode="flat" title="切换到正北朝上的正交图 (M)"><svg><use href="#i-flat"/></svg>平面</button>
+  <button data-mode="area" title="从操场、江堤和洪湖路看校园周边"><svg viewBox="0 0 24 24"><path d="M2 20h20M3 20V8h5V4h7v16m0-12h6v12M8 8v12m3.5-12v1m0 3v1m0 3v1m6.5-5v1m0 3v1M5.5 11v1m0 3v1"/></svg>周边</button>
   <button data-mode="walk" title="地面视角，拖动环顾，用 WASD 移动"><svg><use href="#i-walk"/></svg>漫游</button>
  </div>
+ <section id="areaScenes" class="surface" aria-label="校园周边视角" hidden>
+  <button class="icon" id="areaPrevious" title="上一处" aria-label="上一处"><svg><use href="#i-next"/></svg></button>
+  <div><strong id="areaTitle" aria-live="polite"></strong><span id="areaIndex"></span><select id="areaSelect" aria-label="选择街区视角" title="选择街区视角"></select></div>
+  <button class="icon" id="areaNext" title="下一处" aria-label="下一处"><svg><use href="#i-next"/></svg></button>
+  <button id="areaWalk" title="进入此处附近的步道"><svg><use href="#i-walk"/></svg>落地漫游</button>
+ </section>
  <section id="alignment" hidden>
   <button id="traceToggle" class="surface" aria-pressed="false"><svg><use href="#i-flat"/></svg><span>叠加原始地图轮廓</span></button>
   <div id="traceKey" class="surface" hidden><span>地图建筑</span><span>原始校界</span></div>
@@ -63,7 +71,8 @@
  <div id="tools" class="surface">
   <button id="toggleLabels" class="on icon" title="地标名称 (L)" aria-label="地标名称" aria-pressed="true"><svg><use href="#i-label"/></svg></button>
   <button id="toggleTrees" class="on icon" title="显示或隐藏植被 (T)" aria-label="植被" aria-pressed="true"><svg><use href="#i-tree"/></svg></button>
-  <button id="toggleSun" class="icon" title="切换晨光或日光" aria-label="切换光照" aria-pressed="false"><svg><use href="#i-sun"/></svg></button>
+  <button id="toggleDistrict" class="on icon" title="显示或隐藏周边街区" aria-label="周边街区" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 21V8h6v13m0-14V3h8v18m0-11h6v11M2 21h20M5 11v1m0 3v1m7-10v1m0 3v1m0 3v1m7-2v1m0 3v1"/></svg></button>
+  <button id="toggleSun" class="icon" title="光照与时间" aria-label="光照与时间" aria-controls="sunPanel" aria-expanded="false"><svg><use href="#i-sun"/></svg></button>
   <button id="toggleRay" class="icon" title="静止后逐步进行光线追踪" aria-label="光线追踪" aria-pressed="false"><svg><use href="#i-ray"/></svg><span>光追</span></button>
   <hr>
   <button id="zoomIn" class="icon" title="放大" aria-label="放大"><svg><use href="#i-plus"/></svg></button>
@@ -71,22 +80,53 @@
   <hr>
   <button id="save" class="icon" title="保存当前视角的图片" aria-label="保存视角"><svg><use href="#i-save"/></svg></button>
  </div>
+ <section id="sunPanel" class="surface" aria-labelledby="sunHeading" hidden>
+  <header><h2 id="sunHeading">光照与时间</h2>
+   <button id="resetSun">还原</button><button id="closeSun" class="icon" aria-label="收起光照设置"><svg><use href="#i-close"/></svg></button>
+  </header>
+  <div class="lightRow runClock">
+   <label for="sunTime">时刻</label><output id="sunClock" for="sunTime">09:15</output>
+   <select id="timeRate" aria-label="时间流速">
+    <option value="1">每秒 1 分钟</option>
+    <option value="3" selected>每秒 3 分钟</option>
+    <option value="12">每秒 12 分钟</option>
+   </select>
+   <button id="sunPlay" aria-label="播放时间" aria-pressed="false">播放</button>
+  </div>
+  <input type="range" id="sunTime" min="0" max="1439" step="1" value="555">
+  <div class="sunPresets">
+   <button data-minute="402">清晨</button><button data-minute="745">正午</button>
+   <button data-minute="1101">晚霞</button><button data-minute="1200">夜景</button>
+  </div>
+  <div class="lightRow"><label for="duskStrength">晚霞浓度</label><output for="duskStrength" id="duskReadout">76%</output></div>
+  <input type="range" id="duskStrength" min="0" max="100" step="1" value="76" aria-describedby="sunHelp">
+  <div class="lightRow"><label for="cloudAmount">云量</label><output for="cloudAmount" id="cloudReadout">63%</output></div>
+  <input type="range" id="cloudAmount" min="0" max="100" step="1" value="63">
+  <div class="lightRow"><label for="sunAngle">太阳方位</label><button id="autoDirection" aria-pressed="true">随时间</button><output for="sunAngle" id="angleReadout"></output></div>
+  <input type="range" id="sunAngle" min="0" max="360" step="1" value="128">
+  <p id="sunHelp">晨昏时云边的霞光最明显。方位以正北为 0°，顺时针增加。</p>
+ </section>
  <section id="focus" class="surface" hidden>
   <div class="row"><span id="cat"></span><h2 id="current"></h2><button id="dismiss" class="icon" aria-label="取消选择"><svg><use href="#i-close"/></svg></button></div>
   <p id="desc"></p>
   <div class="row extra">
    <button id="enter" hidden><svg><use href="#i-rooms"/></svg><span>查看室内</span></button>
    <button id="gateSwitch" hidden><svg><use href="#i-gate"/></svg><span>打开铁门</span></button>
+   <button id="gateDorm" hidden><svg><use href="#i-walk"/></svg>正门 → 4 号楼</button>
    <button id="localWalk"><svg><use href="#i-walk"/></svg>到这里漫游</button>
   </div>
   <div class="row pair"><button id="closeup"><svg><use href="#i-locate"/></svg>近看</button><button id="next">下一处<svg><use href="#i-next"/></svg></button></div>
  </section>
  <div id="status"><span class="mouse">单击选楼　拖动旋转　滚轮缩放　双击定位</span><span class="touch">轻触楼栋　单指旋转　双指缩放</span></div>
  <div id="rayStatus" class="surface" role="status" hidden>
-  <svg><use href="#i-ray"/></svg><span id="rayText"></span><button id="stopRay" class="icon" aria-label="关闭光追"><svg><use href="#i-close"/></svg></button>
+  <svg><use href="#i-ray"/></svg><span id="rayText"></span><button id="rayDetail" aria-pressed="false" title="提高采样数和追踪分辨率，耗时较长">精细</button><button id="stopRay" class="icon" aria-label="关闭光追"><svg><use href="#i-close"/></svg></button>
  </div>
- <div id="walkInfo" class="surface" hidden><button id="backWalk">退出漫游</button><span id="where"></span><button id="walkEnter" hidden>查看室内</button></div>
- <section id="walkingTour" class="surface" hidden aria-label="从校门走到教室">
+ <div id="walkInfo" class="surface" hidden><button id="backWalk">退出漫游</button><span id="where"></span><button id="walkEnter" hidden>查看室内</button><button id="walkRoute" class="fromHere" title="从当前位置步行去别处 (G)" aria-haspopup="dialog" aria-controls="wayfinder">带路</button></div>
+ <aside id="inset" class="surface" hidden aria-label="步行小地图">
+  <button id="mapSize" aria-label="缩放小地图" aria-expanded="false" title="放大或缩小步行地图 (N)"><canvas id="walkMap"></canvas></button>
+  <button id="mapFold" aria-label="收起步行小地图" title="收起或展开小地图"><svg><use href="#i-flat"/></svg></button>
+ </aside>
+ <section id="walkingTour" class="surface" hidden aria-label="步行带路">
   <div class="walkRoute"><strong id="routeNext">石门校门</strong><span id="remaining">天佑楼 202</span></div>
   <button id="walkPause">暂停</button><button id="takeOver">自己走</button>
   <div id="routeLine"><i id="routeProgress"></i></div>
@@ -95,6 +135,7 @@
   <div class="row">
    <button id="roomPrev" class="icon" aria-label="上一间"><svg><use href="#i-arrow"/></svg></button>
    <button id="roomDirectory" title="打开房间目录"><strong id="roomTitle"></strong><small id="roomSub"></small></button>
+   <button id="guideRoom" title="从石门校门步行至这一间，可随时接管"><svg><use href="#i-walk"/></svg>从校门走来</button>
    <button id="roomNext" class="icon" aria-label="下一间"><svg><use href="#i-arrow"/></svg></button>
   </div>
   <div id="caption"></div>
@@ -114,6 +155,7 @@
   <div class="row actions"><button id="tour"><svg><use href="#i-tour"/></svg><span>全校导览</span><small>16 站</small></button>
   <button id="explore"><svg><use href="#i-rooms"/></svg>看室内</button></div>
   <button id="walkClass" title="在同一张地图上从铁门步行，经天佑楼门厅和折返楼梯进入教室"><svg><use href="#i-walk"/></svg><b>步行去上课</b><span>校门 → 天佑楼 202</span><svg><use href="#i-next"/></svg></button>
+  <button id="walkDorm" title="经广场和操场南侧步道，走进 4 号楼一层外廊"><svg><use href="#i-walk"/></svg><b>步行回宿舍</b><span>正门 → 4 号楼</span><svg><use href="#i-next"/></svg></button>
   <label id="searchLine"><svg><use href="#i-search"/></svg><input type="search" id="query" placeholder="搜索楼栋、景点或球场" autocomplete="off" aria-label="搜索地标"></label>
   <nav id="filters"></nav>
  </div>
@@ -134,14 +176,42 @@
  <footer><p id="sourceCaption"></p><p>房间编号仅供浏览。分隔、楼层配置和家具位置按公开影像推定。</p>
  <button id="exportFloor"><svg><use href="#i-save"/></svg>导出本层 GLB</button></footer>
 </aside>
+<dialog id="wayfinder" aria-labelledby="tripHeading">
+ <div class="row"><h2 id="tripHeading">从这里出发</h2><button type="button" class="icon" id="tripClose" aria-label="关闭带路"><svg><use href="#i-close"/></svg></button></div>
+ <div id="tripOrigin"><svg><use href="#i-walk"/></svg><span id="tripStart"></span></div>
+ <form id="tripForm">
+  <fieldset id="tripOptions">
+   <label>目的地<select id="tripPlace"></select></label>
+   <div class="tripDetails">
+    <label>楼层<select id="tripFloor"></select></label>
+    <label>房间<select id="tripRoom"></select></label>
+   </div>
+   <div class="tripShortcuts">
+    <button type="button" data-trip="石门校门">回校门</button>
+    <button type="button" data-trip="天佑楼/202">天佑楼 202</button>
+    <button type="button" data-trip="4 号楼">4 号楼</button>
+    <button type="button" data-trip="风雨廊">风雨廊</button>
+    <button type="button" data-trip="状元桥">状元桥</button>
+    <button type="button" data-trip="芝庭堂/201">芝庭堂 201</button>
+   </div>
+   <button type="submit" id="tripGo"><svg><use href="#i-walk"/></svg><span>开始步行</span></button>
+  </fieldset>
+  <p id="tripStatus" role="status" aria-live="polite"></p>
+ </form>
+</dialog>
 <dialog id="about">
  <div class="row"><h2>模型说明</h2><button class="icon" id="closeInfo" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
  <p>范围为佛山市南海区石门中学黄岐本部，包括主校区、跨中北路宿舍区、洪湖路以南的飞鸿楼与运动场。</p>
  <p>以 2024 年校友日导览图为基准，参照公开地图、航拍和历年照片按米建模。楼高、立面、绿化、桥梁、雕像和亭子有推定成分。室内参考 2024 年招生问答、2025 和 2026 招生片及校园图集，未取得完整实测图纸。房间号、分隔、尺寸与大部分楼层用途仅供浏览。</p>
+ <p>周边住宅参照路网、街区边界和航拍密度布置。单栋外形、楼高、车辆、花木、水鸟与鱼群均为示意。住宅仅建外部，校园内可进入的楼栋可在目录中查看楼层。</p>
  <p>平面视图可叠加 OpenStreetMap 原始建筑和校界。地图把个别楼群合成一个面，也漏掉了中部院落。模型按导览图与影像补齐，叠加层保留地图原始形状。</p>
  <h3>浏览操作</h3>
- <p>选择“漫游”后拖动转头，按 WASD 或屏幕方向键直接走进楼内。沿外廊找门牌，在折返梯平台转弯即可上楼。Shift 加速，F 查看附近楼层图，Esc 返回。按 H 回到全校，M 查看平面，L 切换地标，T 切换植被。</p>
- <p>光追在静止时逐步累积采样，移动时恢复实时画面。远处植被简化，显存需求因视角而异。设备不支持时可继续使用常规画面。</p>
+ <p>选择“漫游”，拖动或按 Q、E 转头。按 WASD、方向键或屏幕箭头行走，Shift 加速。双击地面可向前走一段，按 Esc 停下。沿外廊找门牌，在半层平台转弯上楼，穿过门洞就能进教室。</p>
+ <p>按 N 放大小地图。橙色“门”标出出口。按 F 查看楼层图，再按 F 返回原位。按 H 回到全校，M 查看平面，L 切换地标，T 切换植被。</p>
+ <p>漫游时点“带路”或按 G，选择景点或楼层房间，即可从当前位置出发。途中可暂停，按方向键或拖动画面可接手自由步行。</p>
+ <p>选择“周边”，点击下方地点名，或用左右方向键换视角。点“落地漫游”可在附近步行。小地图会显示街巷、住宅、停放的车辆和回校路线。</p>
+ <p>点太阳图标调整时刻、云量、晚霞浓度和太阳方位。点“播放”可以看日出日落，暂停后可复制浏览器地址分享当前光照。水面会映出云层、建筑与街景。时间和天气均为模拟。</p>
+ <p>按 R 切换光追。光追在静止时逐步累积采样，移动时恢复实时画面。远处植被简化，显存需求因视角而异。设备不支持时可继续使用常规画面。</p>
  <p>地图数据 © OpenStreetMap 贡献者，遵循 ODbL 1.0。环境纹理来自 Poly Haven，采用 CC0。浏览器使用 Three.js、meshoptimizer、three-mesh-bvh 和 three-gpu-pathtracer。本站为非官方参考模型。</p>
 </dialog>
 <script type="module" src="/model/source/view.js"></script>

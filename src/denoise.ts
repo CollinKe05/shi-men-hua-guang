@@ -94,7 +94,7 @@ export class Denoise{
   const filter=this.pass.material.uniforms,final=this.present.material.uniforms
   let input=target
   try{
-   for(let i=0;i<(count<18?4:3);i++){
+   for(let i=0;i<(count<18?5:4);i++){
     const out=i%2===0?this.a:this.b
     filter.radiance.value=input.texture
     filter.gap.value=1<<i
@@ -103,7 +103,7 @@ export class Denoise{
     input=out
    }
    final.lightField.value=input.texture
-   final.weight.value=Math.min(.965,1-.86/Math.sqrt(count+1))
+   final.weight.value=Math.min(.898,1-1.08/Math.sqrt(count+1))
    renderer.setRenderTarget(null)
    this.present.quad.render(renderer)
   }finally{renderer.setRenderTarget(prior)}

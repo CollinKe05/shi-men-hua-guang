@@ -20,7 +20,9 @@ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   pixels[index*3+c]=Math.round(Math.min(255,Math.max(0,255*s*(1-fade)+([214,227,234][c]-elevation*[46,52,78][c])*fade)))
  }
 }
-const img=await sharp(pixels,{raw:{width,height,channels:3}}).jpeg({quality:87,mozjpeg:true}).toBuffer()
+// SkyView uses the difference between blue and red to separate the clouds.
+// Preserve chroma resolution so the edges survive tinting at sunset.
+const img=await sharp(pixels,{raw:{width,height,channels:3}}).jpeg({quality:95,chromaSubsampling:'4:4:4',mozjpeg:true}).toBuffer()
 await mkdir('src',{recursive:true})
 const dst='src/generated-sky.jpg'
 const previous=await readFile(dst).catch(()=>null)

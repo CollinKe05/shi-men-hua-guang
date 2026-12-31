@@ -24,7 +24,7 @@ function color(hex:string){
 // It never supplies collision surfaces. Keep roofs, monuments, custom facades,
 // bridges and gardens in their original layers at all viewing distances.
 function silhouette(name:string,material:T.MeshStandardMaterial){
- const p:number[]=[],c:number[]=[],indices:number[]=[]
+ const p:number[]=[],c:number[]=[],indices:number[]=[],light:number[]=[]
  const b=buildings[name]
  for(let f=1;f<=b.floors;f++){
   const plan=makeFloor(name,f)
@@ -32,12 +32,21 @@ function silhouette(name:string,material:T.MeshStandardMaterial){
    if(f<w.first||f>w.last)continue
    const [wall,trim,belt,glass]=palette[w.style]??palette.admin
    const W=w.width/2,D=w.depth/2,h=w.height,e=plan.elevation+.013,z=D-w.corridor
+   let strength=0
    const col=(x:number,t:number,y:number,hex:string)=>{
     const v=fromLocal(w,x,t),color0=color(hex)
-    p.push(v.x,y,v.z);c.push(color0.r,color0.g,color0.b)
+    p.push(v.x,y,v.z);c.push(color0.r,color0.g,color0.b);light.push(strength)
    }
    const quad=(a:number,t:number,x:number,u:number,y:number,H:number,hex:string)=>{
     const j=p.length/3
+    if(hex===glass){
+     // Choose once per pane, so the light never changes across a window
+     // when the distant wall spans a world-space grid boundary.
+     const mid=fromLocal(w,(a+x)*.5,(t+u)*.5)
+     const u0=Math.sin(mid.x*23.213+mid.z*41.719+f*74.731)*23882.5168
+     const pick=u0-Math.floor(u0)
+     strength=pick>.91?-.54:pick>.49?.163+.535*pick:0
+    }else strength=0
     col(a,t,y,hex);col(x,u,y,hex);col(x,u,y+H,hex);col(a,t,y+H,hex)
     indices.push(j,j+1,j+2,j,j+2,j+3)
    }
@@ -87,6 +96,7 @@ function silhouette(name:string,material:T.MeshStandardMaterial){
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(p,3))
  geometry.setAttribute('color',new T.Float32BufferAttribute(c,3))
+ geometry.setAttribute('paneLight',new T.Float32BufferAttribute(light,1))
  geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere()
  const mesh=new T.Mesh(geometry,material)
  mesh.name='远景_'+name;mesh.userData.proxy=true;mesh.userData.owner=name
@@ -96,11 +106,24 @@ function silhouette(name:string,material:T.MeshStandardMaterial){
 type BuildingLOD={wings:Wing[];detail:T.Mesh[];simple:T.Mesh;last:boolean}
 export class StructureLOD {
  private entries:BuildingLOD[]=[]
+ private evening={value:0}
+ setNight(factor:number){this.evening.value=factor}
  constructor(root:T.Group,private compact:boolean){
   const group=root.children.find(g=>g.name.startsWith('10'))
   if(!group)throw Error('可通行楼层缺失')
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.896,side:T.DoubleSide})
   material.name='远景立面'
+  material.onBeforeCompile=shader=>{
+   shader.uniforms.windowDark=this.evening
+   shader.vertexShader='attribute float paneLight; varying float vLight;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    vLight=paneLight;
+   `)
+   shader.fragmentShader='varying float vLight; uniform float windowDark;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    outgoingLight+=abs(vLight)*windowDark*(vLight<0.?vec3(.729,.884,.999):vec3(1.,.71,.416));
+    #include <opaque_fragment>
+   `)
+  }
   const buckets=new Map<string,T.Mesh[]>()
   group.traverse(o=>{
    if(!(o instanceof T.Mesh)||!o.userData.owner)return

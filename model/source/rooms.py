@@ -22,7 +22,7 @@ def project():
  special('芝庭堂',(89.84,59.74),.016+pi,64.58,30.58,5,4.28,'dining')
  for s in [-1,1]:special('石门校门',ax(13.24*s,-85.82),A,9.86,5.07,1,3.79,'lodge')
  special('南门',(-123.16,76.215),0,5.78,4.06,1,3.32,'lodge')
- special('南门',(-150.17,102.04),pi,5.78,4.06,1,3.32,'lodge')
+ special('南区入口',FEIHONG_LODGE,pi,5.78,4.06,1,3.32,'lodge')
  # Office transition and centre are enclosed, the other courtyards are open.
  special('办公楼',ax(-51,-61.4),A+.033,27.86,19.86,4,3.83,'atrium')
  for j in [-1,1]:special('办公楼',loc(ax(-51,-61.4),A+.033,0,15.38*j),A+.033,26.51,10.66,5,3.83,'annex')

@@ -1,5 +1,6 @@
 """湖畔的状元桥、梯道、两座跨街天桥和中庭。"""
 from architecture import *
+from planting import palm_bed
 BR='F5F3E8';AL='A6AAA1'
 def sidepoints(ps,i,w):
  v=angle(ps[max(0,i-1)][:2],ps[min(i+1,len(ps)-1)][:2])
@@ -144,21 +145,49 @@ def zhuangyuan():
  SKIP.extend([geoline([p,q,(104.31,36.92)],10.1),geoline(path,13),geoline([(77,-62),(78,-79)],7)])
  feature('状元桥',P(28.5),7.36,'地标','一体式白色大桥。桥面与近水步道共用拱座，东侧从桥身分出扇阶，向南接芝庭堂二层。',76,105,18,0)
 
+ feature('状元桥下层步道',P(28.5,1.725),1.793,'景观','在主桥下方沿水面步行，南北两端各有一段短阶。',23,158,3,2)
+ feature('状元桥扇阶',path[20],2.83,'景观','主桥东侧的弯曲石阶，沿展开的台阶下到芝庭堂前的湖滨路。',35,143,22,2)
 def pavilion():
  c=(176.43,-72.08);a=-1.096
  def L(x,y):return loc(c,a,x,y)
  occupy(block(c,6.41,5.72,a),'构筑物')
- box(c,6.19,5.318,.12,.33,'C9B69D',a)
+ # The lake-facing side ends at the rail. The landward side in the
+ # 2026 film is almost flush with the approach, with seats on both sides.
+ path([L(0,2.57),L(0,6.2),L(.51,9.78),L(3.59,11.68)],3.49,'E2D9C8',3)
+ yard(block(L(0,4.767),7.66,4.47,a),'E2D9C8',.112,True)
+ box(c,6.19,5.58,.05,.121,'C9B69D',a,'石材')
+ for i in range(7):
+  for j in range(8):
+   box(L((i-3)*.673,(j-3.5)*.688),.667,.682,.171,.004,
+       ['DCB795','DFC09E','E3C1A5'][(i+2*j)%3],a,'地砖')
+ # Shallow chamfers on the openings and courses of warm stone cladding.
  for s in [-1,1]:
-  box(L(s*2.69,0),.661,5.21,.401,4.52,'EDDEC3',a)
-  box(L(s*2.426,0),.225,5.2,.48,4.31,'C88967',a)
-  box(L(s*2.65,-2.62),.337,.104,1.04,3.14,'43312A',a)
-  box(L(s*1.913,0),1.01,4.73,.404,.56,'D2A780',a)
+  box(L(s*2.69,0),.661,5.21,.149,4.53,'EDDEC3',a,'灰泥')
+  box(L(s*2.426,0),.225,5.2,.176,4.203,'B99471',a,'石材')
+  for j in range(6):
+   for k in range(3):
+    box(L(s*2.306,(k-1)*1.708),.023,1.691,.203+j*.685,.671,'D9AE8C',a,'石材')
+  box(L(s*1.927,0),.756,4.86,.169,.448,'D2A780',a,'石材')
+  box(L(s*1.914,0),.815,4.896,.617,.064,'A8744C',a,'木材')
   for t in [-1,1]:
-   face([flat(L(s*xx,t*2.61),zz) for xx,zz in [(1.721,4.444),(2.681,4.442),(2.68,3.5)]],'EDDEC3')
- box(c,6.055,5.21,4.429,.66,'EDDEC3',a)
- box(L(0,-2.71),1.862,.194,4.74,.53,'473B2D',a)
- sign('亭星魁',L(0,-2.816),a,5.011,.34,'F8D593',1.445)
+   y0=t*2.381;y1=t*2.612
+   cut=[(1.717,4.404),(2.373,4.404),(2.373,3.691)]
+   for y in (y0,y1):face([flat(L(s*x,y),z) for x,z in cut],'E7BE9E','石材')
+   quad(flat(L(s*1.717,y0),4.404),flat(L(s*2.373,y0),3.691),
+        flat(L(s*2.373,y1),3.691),flat(L(s*1.717,y1),4.404),'D5A986','石材')
+   box(L(s*2.663,t*2.629),.345,.072,.75,3.061,'383026',a,'木材')
+ box(c,6.055,5.21,4.39,.70,'EDDEC3',a)
+ box(c,.842,.527,4.286,.098,'9D785C',a)
+ box(c,.724,.42,4.248,.038,'FFF7D8',a)
+ # a18 and 2026 at 02:06–02:12 show different couplets on the two sides.
+ # Retain legible characters only. Spaces keep unknown endings unlettered.
+ for t,left,right in [(-1,'高山仰止   ','學海    '),(1,'鯤鵬展翅萬里   ','桃李春風滿園爭芳華')]:
+  face_angle=a+(pi if t>0 else 0)
+  box(L(0,t*2.69),1.862,.179,4.435,.535,'392D24',a,'木材')
+  sign('亭星魁',L(0,t*2.788),face_angle,4.727,.356,'F8D593',1.465,mat='鎏金')
+  for side,txt in [(-t,left),(t,right)]:
+   sign(txt,L(side*2.663,t*2.675),face_angle,2.319,.233,'EFC876',1.393,vertical=True,mat='鎏金')
+   box(L(side*2.663-.103,t*2.671),.058,.01,.864,.063,'9D3828',a)
  lower=corners(c,7.53,6.52,a);upper=corners(c,2.57,1.67,a)
  box(c,7.31,6.28,5.1,.299,'DBD0B7',a)
  for j in range(4):
@@ -168,85 +197,195 @@ def pavilion():
    tube(flat(mix(p,q,k/22),5.331),flat(mix(s,r,k/22),6.749),.052,'6E8884',6)
   wire([flat(add(p,unit(c,p),.32),5.89),flat(p,5.44),flat(s,6.804)],.104,'40676A')
  box(c,2.68,1.83,6.738,.19,'688A85',a)
- feature('魁星亭',c,7.34,'景观','钟麟湖东端小亭，暖色墙身与青色坡屋顶。',37,259,16,1)
+ feature('魁星亭',c,7.34,'景观','钟麟湖东端。对照校友日照片与 2026 招生片 02:06，临湖一侧有护栏，另一侧从园路平入。楹联仅保留能看清的字。',37,259,16,1)
 
 def rockery(c,size=1.0):
+ # Stratified outcrops with staggered lips, broken horizontal seams and
+ # planting pockets. Reuse three small boulder meshes around the gardens.
  for j in range(11):
   t=pi2*j/11;h=size*R(.57,1.411)
   p=loc(c,t,R(.24,1.326)*size)
-  egg(flat(p,.31+h*.8),size*R(.434,.82),size*R(.54,.8),h,pick(['8B8879','787B71','8B907F','8E9790','AAA692']),7,5,.333)
- egg(flat(c,size*1.63),.92*size,.83*size,1.591*size,'6B7774',9,6,.244)
+  rx,ry=size*R(.434,.82),size*R(.54,.8)
+  form=pick([0,1,2,0,1])
+  inst('层石'+str(form),'07 庭园','叠石',p,.226,t,(rx,ry,h*1.874))
+  if j%3==0:inst('庭院绿植','09 植被','庭院绿植',loc(p,t,rx*.764),.265+h*.48,t,size*.82)
+ inst('层石2','07 庭园','山石',c,.19,.56,(.98*size,.95*size,2.937*size))
+def rock_shapes():
+ seed=random.Random(117)
+ for j in range(3):
+  with group('预制','层石'+str(j),'石材'):
+   n=11
+   base=[seed.uniform(.726,1.18) for i in range(n)]
+   tint0=['7A7B73','656E68','757971'][j]
+   previous=None
+   for index,(h,radius) in enumerate([(0,.88),(.084,1.13),(.274,.894),(.31,1.042),(.357,.943),(.467,.726),(.504,.852),(.611,1.01),(.673,.804),(.727,.67),(.775,.871),(.881,.744),(.93,.417),(.968,.52),(1,.327)]):
+    ring=[]
+    for i in range(n):
+     r=radius*base[i]*seed.uniform(.852,1.165)
+     t=pi2*(i+.197*sin(index*.7))/n
+     ring.append((r*cos(t)+.23*sin(j*2.6+h*2.71),r*sin(t)*.893,h+.047*cos(t+j)+seed.uniform(-.019,.019)))
+    if previous:
+     for i in range(n):
+      shade=seed.uniform(.832,1.26)*(.76 if index in (3,6,7,10,13) else 1)
+      face([previous[i-1],previous[i],ring[i],ring[i-1]],tint(tint0,shade))
+    previous=ring
+   for i in range(n):face([(ring[i][0]*.04,0,.985),ring[i-1],ring[i]],tint(tint0,1.2))
 def pond(g,c='429C9E',guard=False):
  geom=coordpoly(g)
- solid(geom.buffer(.42,quad_segs=3),.14,.418,'D6D6BD')
- solid(geom.buffer(.512,quad_segs=3),.552,.092,'F5E7D2')
- plane(geom,.65,c,'水面')
- plane(geom.buffer(-.316,quad_segs=3),.66,tint(c,.792),'水面')
+ solid(geom.buffer(.42,quad_segs=3),.14,.137,'416F68')
+ solid(geom.buffer(.42,quad_segs=3).difference(geom),.276,.282,'D6D6BD')
+ solid(geom.buffer(.512,quad_segs=3).difference(geom),.552,.092,'F5E7D2')
+ plane(geom,.653,c,'水面')
  if guard:
-  for g in pieces(geom.buffer(.293)):
-   pts=list(g.exterior.simplify(.12).coords)
-   for p,q in zip(pts,pts[1:]):
-    for seg in getattr(LineString([p,q]).difference(rect(71.39,-98,74.53,-88)),'geoms',[LineString([p,q]).difference(rect(71.39,-98,74.53,-88))]):
-     if not seg.is_empty:fence(list(seg.coords),.652,.8,'EFE8D6',.481,.046,2)
+  with group('07 庭园','玉泉 · 东岸围栏'):
+   for g in pieces(geom.buffer(.293)):
+    pts=list(g.exterior.simplify(.12).coords)
+    for p,q in zip(pts,pts[1:]):
+     # Fence the eastern lobe only. Stop by the bridge, leaving the western shore open.
+     visible=LineString([p,q]).intersection(rect(75.225,-120,112,-68))
+     for seg in getattr(visible,'geoms',[visible]):
+      if not seg.is_empty:fence(list(seg.coords),.652,.8,'EFE8D6',.481,.046,2)
  occupy(geom,'水域')
+def yuquan_stone():
+ # The foreground stone in the 2024 admissions photo reads 玉泉.
+ # A flat, recessed face leaves both incised characters legible.
+ c=(85.48,-88.776);a=-1.882
+ def L(u,v,h):return flat(loc(c,a,u,v),h)
+ profile=[(-.513,.421),(.467,.421),(.442,1.15),(.34,1.694),
+          (.082,1.997),(-.137,1.952),(-.422,1.647),(-.492,1.06)]
+ prev=None
+ for v,k in [(-.294,.78),(-.163,1),(.283,.89),(.42,.71)]:
+  ring=[L(x*k,v,1.164+(h-1.164)*k) for x,h in profile]
+  if prev:
+   for i in range(len(ring)):
+    face([prev[i-1],ring[i-1],ring[i],prev[i]],['B99E76','C6B890','9E8B6A','D6C79E'][i%4],'石材')
+  if v in (-.294,.42):
+   for i in range(len(ring)):
+    face([ring[i-1],ring[i],L(0,v,1.17)][::1 if v<0 else -1],'CFBF94','石材')
+  prev=ring
+ sign('玉泉',loc(c,a,0,-.301),a,1.26,.297,'297665',1.31,True)
+ for j in range(5):
+  inst('庭院绿植','09 植被','庭院绿植',loc(c,a,(-1)**j*(.514+j*.067),.027*j),.608,j*1.43,.642)
+
+def yuquan_crossing(g):
+ # Start between two real gallery piers. A straight, flush threshold
+ # aligns the skew fascia with the initial bridge section before it turns.
+ pitch=g.paint[-1]
+ bays=max(1,round(2*g.W/pitch))
+ u=-g.W+.181+(2*g.W-.362)*(bays-1.5)/bays
+ y=g.E(1)
+ first=flat(g.P(u,g.D+.093),y)
+ neck=flat(g.P(u,g.D+.433),y)
+ # Keep both short, level end sections out of the cubic spline. A long
+ # penultimate chord can otherwise push it backwards across its own rail.
+ axis=[first,*curve([neck,(74.11,-97.21,.982),(73.07,-92.21,1.712),
+                     (73.17,-86.33,1.21),(73.87,-81.45,.175)],7),(73.89,-81.06,.148)]
+ assert all(q[1]>p[1] for p,q in zip(axis,axis[1:]))
+ with group('07 庭园','玉泉 · 教学中庭'):
+  elevated(axis,2.584,col='F6F1E6',railings=False)
+  for side in [0,1]:
+   rim=[flat(sidepoints(axis,i,2.448)[side],p[2]) for i,p in enumerate(axis)]
+   for p,q in zip(rim,rim[1:]):parapet(p,q,.768,.053,.386,'F6EEE0')
+   for j in [0,8,15,22,len(rim)-1]:
+    x,z,h=rim[j]
+    direction=angle(rim[max(0,j-1)][:2],rim[min(len(rim)-1,j+1)][:2])
+    box((x,z),.141,.146,h-.065,.886,'FCFAEE',direction)
+    box((x,z),.179,.173,h+.821,.055,'EBE6D8',direction)
+  # Connect to the path around the pool without an isolated patch of lawn.
+  tail=[(73.89,-81.06),(73.95,-80.27),(77.89,-81.158),(79.16,-79.74)]
+  plane(geoline(tail,2.61,0,True),.147,'E6D6B8','地砖')
+ pts=[tail[1],*[p[:2] for p in reversed(axis)],g.P(u,g.mid)]
+ g.track('玉泉小白桥',1,pts,.147,y,'庭院桥')
+
 def gardens():
  with group('07 庭园','玉泉 · 教学中庭'):
   outline=[(40,-105),(62,-101),(85,-100),(92,-102),(115,-97),(110,-82),(86,-84),(69,-78),(54,-86),(40,-94)]
-  plane(outline,.133,'A2B775');occupy(outline)
+  plane(outline,.133,'A2B775','草地');occupy(outline)
   ps=[(48.33,-96.9),(51.7,-99.21),(60.71,-98.34),(68.55,-94.26),(76.18,-93.18),(84.41,-95.15),(93.24,-95.21),(96.16,-91.44),(91.44,-87.89),(83.57,-87.92),(74.26,-91.24),(68.56,-91.71),(60.41,-90.13),(54.28,-91.88)]
   g=Polygon(curve(ps,5,True))
-  plane(g.buffer(2.247),.167,'C06C54');plane(g.buffer(.84),.177,'E3D3B9')
+  plane(g.buffer(2.247),.167,'C06C54','石材');plane(g.buffer(.84),.177,'E3D3B9','地砖')
   for p,q in [((42,-106),(50,-96)),((43,-91),(50,-95)),((95,-92),(104,-103)),((92,-91),(106,-83))]:
    strip(p,q,1.99,.15,.031,'E8DECC')
   pond(g,'49B2BE',True)
   rockery((89.03,-90.981),1.25)
   rockery((56.43,-95.16),.814)
-  # 小白石桥
-  axis=curve([(72.77,-101.26,.194),(72.82,-98.12,1.19),(72.94,-92.21,1.712),(73.17,-86.33,1.21),(73.89,-81.06,.173)],6)
-  elevated(axis,2.584,col='F6F1E6',railings=False)
-  for s in [-1,1]:
-   for i in range(len(axis)-1):
-    x,y,z=axis[i];xx,yy,zz=axis[i+1]
-    p=(x+s*1.224,y,z);q=(xx+s*1.224,yy,zz)
-    parapet(p,q,.768,.053,.386,'F6EEE0')
+  yuquan_stone()
+  for j,(x,z) in enumerate([(48,-91),(53.63,-89.47),(55.61,-88.33),(62.23,-87.62),(67.31,-87.65),(79.11,-97.14),(85.41,-98.62),(90.35,-98.99),(81.64,-84.71),(83.96,-84.4),(96.18,-86.43)]):
+   for i in range(7):
+    p=loc((x,z),2.399*i,.256*sqrt(i))
+    inst('庭院灌丛','09 植被','庭院灌丛',p,.134,i*.527+j,.865+.271*sin(i+2*j))
+  # The crossing is built once the actual gallery geometry is known.
   for p in [(48.34,-91.568),(56.39,-87.973),(65.08,-86.32),(81.53,-97.74),(93.489,-99.916),(99.72,-86.02),(77.564,-85.44)]:
    inst('棕榈','09 植被','玉泉棕榈',p,.137,R(-pi,pi),R(.8,1.19))
   inst('香樟3','09 植被','玉泉乔木',(101.23,-92.781),.149,.365,.893)
-  feature('玉泉',(73.5,-92.14),1.9,'景观','红砖教学楼间的双叶水池与小白桥，设假山、棕榈和红色环池步道。',47,232,61,2)
+  feature('玉泉',(73.5,-92.14),1.9,'景观','小白桥把水池分成两半。东侧设白栏，西侧以开放的石岸收边。',47,232,61,2)
  with group('07 庭园','清泉 · 启沅楼内庭'):
   c=(-80.61,36.08)
   def L(x,y):return loc(c,-.036,x,y)
   occupy(block(c,29.711,26,-.036))
-  slab(c,29.73,26.23,.154,'AFC477',-.036)
+  slab(c,29.73,26.23,.154,'AFC477',-.036,'草地')
   ps=[L(x,y) for x,y in [(-10,-5),(-8,-8),(-1,-6),(3,-7),(8,-8),(10,-4),(8,0),(10,5),(6,8),(0,6),(-6,8),(-9,7),(-8,1)]]
   g=Polygon(curve(ps,6,True))
-  plane(g.buffer(3.14),.182,'DCC8A6')
-  plane(g.buffer(2.91),.192,'A79580')
+  plane(g.buffer(3.14),.182,'DCC8A6','地砖')
+  plane(g.buffer(2.91),.192,'B6A592','石材')
   pond(g,'416F68',False)
   for (x,y) in [(-5,-3),(4,1),(2,-4)]:
    p=L(x,y)
    cyl(p,1.77,.49,.333,'E7D5B7',28)
    cyl(p,1.517,.816,.163,'659357',24)
    inst('棕榈','09 植被','清泉棕榈',p,.893,R(-pi,pi),R(.87,1.12))
-  for j in range(72):
-   p=L(R(-9,9),R(-7.77,7.54));a=R(0,pi2)
-   if g.buffer(-.18).contains(Point(p)):egg(flat(p,.676),.23,.07,.036,pick(['E49346','E36B40','FFEAC1']),6,3,a=a)
+   palm_bed(p,.979)
+  for j in range(27):
+   x=-9.04+18.08*j/26
+   for s in [-1,1]:
+    p=L(x,11.26*s)
+    if abs(x)<1.7 or g.distance(Point(p))<3.66:continue
+    inst('庭院灌丛','09 植被','庭院灌丛',p,.165,j*.717,.91+.31*cos(j*3.1))
   rockery(L(-3,2.391))
   feature('清泉',c,2.33,'景观','启沅楼围合的鱼池庭院，按实景照片表现曲岸、中央池岛与棕榈树。',40,158,62,2)
  with group('07 庭园','滴水园 · 同心石环'):
   pts=[(138.72,-96.627),(147.657,-103.9),(150.32,-92.624)]
+  # Keep the triangle of stepping stones open as in the aerial photograph.
+  # This also prevents planting a second tree in front of the tree basin.
+  SKIP.append(Polygon(pts).convex_hull.buffer(4.43))
+  # Each pair of circular gardens is linked by split stepping stones.
+  # Recess the two risers into the white rim instead of covering the steps
+  # with a continuous circular curb. Keep the treads above the shared lawn.
   for j,p in enumerate(pts):
-   for i in range(3):
-    r=1.39+i*1.138
-    solid(Point(p).buffer(r+.25,quad_segs=13).difference(Point(p).buffer(r-.17,quad_segs=13)),.081,.145+i*.027,'F3E9D1')
+   directions=[angle(p,q) for q in pts if q!=p]
+   approaches=[block(loc(p,a,3.778),1.257,1.524,a) for a in directions]
+   cuts=union_all(approaches)
+   def circle(r):return Point(p).buffer(r,quad_segs=22)
+   solid(circle(3.87).difference(cuts),.049,.344,'C4BBA9','石材')
+   solid(circle(3.894).difference(circle(3.421)).difference(cuts),.393,.047,'F4EFDB','大理石')
+   plane(circle(3.42).difference(cuts),.402,'84AC57','草地')
+   for radius,height in [(2.71,.485),(1.658,.557)]:
+    solid(circle(radius),.401,height-.401,'BBAF9F','石材')
+    solid(circle(radius+.018).difference(circle(radius-.315)),height,.045,'F4EFDF','石材')
+    plane(circle(radius-.318),height+.004,'7DA052','草地')
+   for a in directions:
+    for r,w,h in [(4.091,.451,.185),(3.685,.377,.306),(3.333,.366,.423)]:
+     box(loc(p,a,r),w,1.528,.059,h-.059,'E8E2D4',a,'石材')
+     box(loc(p,a,r+w/2-.033),.037,1.519,h,.002,'D0C5AF',a,'石材')
+    for s in [-1,1]:
+     box(loc(p,a,3.873,s*.83),.915,.148,.063,.371,'E7E1D4',a,'石材')
    if j==0:
-    inst('香樟0','09 植被','滴水园中心树',p,.155,1.42,.781)
-   else:egg(flat(p,1.086),.625,.537,1.23,'9B9D8C',7,5,.258)
-   occupy(Point(p).buffer(4.87))
+    inst('香樟0','09 植被','滴水园中心树',p,.526,1.42,.781)
+    disk(p,1.284,.57,'DEDBCD',38,mat='石材')
+    for k in range(4):
+     a=k*pi/2+.31;pt=loc(p,a,.966)
+     box(pt,.123,.154,.567,.119,'555650',a,'金属')
+     box(pt,.091,.119,.686,.019,'FFF0CD',a)
+   else:
+    egg(flat(p,1.551),.625,.537,1.23,'9B9D8C',7,5,.258,mat='石材')
+   occupy(circle(4.42))
    for q in pts[j+1:]:
-    n=int((dist(p,q)-5)/.53)
-    for m in range(n):box(mix(p,q,.283+.434*(m+.5)/n),.359,1.37,.09,.16,'F1EBD7',angle(p,q))
-  feature('滴水园',pts[0],1.63,'景观','科学楼和文叙楼之间的同心石环与草坪步道。',44,164,49,2)
+    a=angle(p,q);span=dist(p,q)-8.65;n=max(2,round(span/.499))
+    for m in range(n):
+     for side in (-1,1):
+      box(loc(p,a,4.325+span*(m+.5)/n,side*.389),span/n*.81,.729,.049,.089,'F1EBD7',a,'石材')
+    SKIP.append(geoline([p,q],2.11))
+  feature('滴水园',(145.62,-97.72),1.63,'景观','科学楼与文叙楼之间，三组同心树池和景石由踏步与成对铺石相连。按校友日的局部照片复原。',43,164,54,2)
  with group('07 庭园','连鳌山 · 叠石'):
   c=(154.14,-50.33)
   for i in range(5):rockery(loc(c,i*1.34,2.746),R(1.12,1.66))
@@ -256,6 +395,7 @@ def gardens():
   occupy(Point(c).buffer(4.5))
   feature('连鳌山',c,6.26,'景观','东岸叠石与小园林，位置按校友日导览图估计。',37,209,21,2)
 def water():
+ rock_shapes()
  with group('05 桥与湖岸','状元桥 · 主桥与弧形扇阶'):zhuangyuan()
  with group('05 桥与湖岸','魁星亭'):pavilion()
  with group('05 桥与湖岸','钟麟湖 · 滨水护栏'):

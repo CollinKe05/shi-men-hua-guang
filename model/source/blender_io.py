@@ -59,12 +59,31 @@ def nodemat(m,images):
   bump.inputs['Strength'].default_value=.111
   mat.node_tree.links.new(tex.outputs['Color'],bump.inputs['Color'])
   for socket in ('Normal','Coat Normal'):mat.node_tree.links.new(bump.outputs['Normal'],shader.inputs[socket])
-  shader.inputs['Coat Weight'].default_value=.65
+  # The GLB holds one open surface over a real pond bottom. Allow camera
+  # rays to reach the koi, and let shadows pass through the thin sheet.
+  shader.inputs['IOR'].default_value=1.333
+  shader.inputs['Transmission Weight'].default_value=.418
+  shader.inputs['Metallic'].default_value=.087
+  shader.inputs['Roughness'].default_value=.079
+  shader.inputs['Coat Weight'].default_value=.488
   shader.inputs['Coat Roughness'].default_value=.076
  if m['name']=='植被':
   shader.inputs['Emission Strength'].default_value=.061
   mat.node_tree.links.new(v.outputs['Color'],shader.inputs['Emission Color'])
  return mat
+def pond_material(water):
+ # Let the shallow basin show through from above while preserving the
+ # grazing highlights when the camera looks across the plaza.
+ mat=water.copy();mat.name='锦鲤池 · 浅水'
+ nt=mat.node_tree;bsdf=nt.nodes.get('Principled BSDF')
+ bsdf.inputs['Transmission Weight'].default_value=.119
+ f=nt.nodes.new('ShaderNodeFresnel');f.location=(-744,-640)
+ f.inputs['IOR'].default_value=1.333
+ a=nt.nodes.new('ShaderNodeMath');a.operation='MULTIPLY_ADD';a.location=(-461,-641)
+ a.inputs[1].default_value=.745;a.inputs[2].default_value=.255
+ nt.links.new(f.outputs[0],a.inputs[0]);nt.links.new(a.outputs[0],bsdf.inputs['Alpha'])
+ return mat
+
 def import_scene(collection_for):
  # 导入本项目的交错方式固定的独立缓冲区，保留共享树种和楼栋几何
  raw=(OUT/'石门中学_黄岐本部.glb').read_bytes()
@@ -72,6 +91,8 @@ def import_scene(collection_for):
  def ar(index):
   a=g['accessors'][index];v=g['bufferViews'][a['bufferView']]
   size={'VEC2':2,'VEC3':3,'VEC4':4,'SCALAR':1}[a['type']]
+  if a['componentType']==5122:
+   return np.frombuffer(raw,dtype='<i2',offset=binpos+v['byteOffset'],count=4*a['count']).reshape(-1,4)[:,:size].astype(np.float32)/32767.
   return np.frombuffer(raw,dtype={5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']],offset=binpos+v['byteOffset'],count=size*a['count']).reshape(-1,size)
  images=[]
  for d in g['images']:
@@ -100,7 +121,7 @@ def import_scene(collection_for):
      colors=ar(a['COLOR_0']).astype(np.float32)/255.
      ns=ar(a['NORMAL'])[:,[0,2,1]].copy();ns[:,1]*=-1
      normals.append(ns)
-     smooth.append(np.full(len(ix),materials[p['material']].name in ('铜像','树冠'),dtype=bool))
+     smooth.append(np.full(len(ix),materials[p['material']].name in ('铜像','树冠','羽毛','鱼鳞'),dtype=bool))
      if 'TEXCOORD_0' in a:
       uv=ar(a['TEXCOORD_0']).copy();uv[:,1]=1-uv[:,1];textured=True
      else:uv=np.zeros((len(v),2),np.float32)
@@ -127,6 +148,14 @@ def import_scene(collection_for):
     cached[key]=(mesh,ctr)
    mesh,ctr=cached[key];obj=bp.objects.new(node['name'],mesh)
    coll.objects.link(obj)
+   for slot in obj.material_slots:
+    if slot.material.name!='水面':continue
+    obj.visible_shadow=False
+    if '锦鲤池' in node['name']:
+     pool=bp.materials.get('锦鲤池 · 浅水') or pond_material(slot.material)
+     slot.link='OBJECT';slot.material=pool
+   if node.get('extras',{}).get('swim'):
+    obj['游动路径']=json.dumps(node['extras']['swim'],ensure_ascii=False,separators=(',',':'))
    x,y,z=node.get('translation',[0]*3)
    obj.location=Vector((x,-z,y))+Vector(ctr)
    if 'scale' in node:

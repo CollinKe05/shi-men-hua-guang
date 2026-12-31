@@ -1,5 +1,20 @@
 import {Vector3} from 'three'
 
+// Intersect the two offset segments at each bend. A translated centreline
+// would be too close to one wall on a return stair, too far from the other.
+export function offsetPath(path,distance){
+ const normal=(p,q)=>{
+  const x=q[0]-p[0],z=q[1]-p[1],l=Math.hypot(x,z)
+  return l<.001?[0,0]:[-z/l,x/l]
+ }
+ return path.map((p,i)=>{
+  const [a,b]=normal(i?path[i-1]:p,i?p:path[1])
+  const [c,d]=normal(i===path.length-1?path[i-1]:p,i===path.length-1?p:path[i+1])
+  const k=distance/Math.max(.712,1+a*c+b*d)
+  return [p[0]+k*(a+c),p[1]+k*(b+d)]
+ })
+}
+
 export function probe(nav,r,backwards=false,step=.091,report=null){
  const height=1.64
  const pts=backwards?r.path.toReversed():r.path

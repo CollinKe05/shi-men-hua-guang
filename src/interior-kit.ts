@@ -5,6 +5,7 @@ import {contacts,type Footprint} from './contact'
 export type Finish='paint'|'iron'|'window'|'cloth'|'lamp'|'wood'|'water'|'stone'|'stucco'|'floor'|'blackboard'
 export type SurfaceMap=Map<string,T.MeshStandardMaterial>
 export interface Obstacle extends Point {width:number;depth:number;angle:number}
+export interface Platform extends Obstacle {top:number}
 export interface Instance {matrix:T.Matrix4; color:T.Color; room:string}
 type Shape='box'|'round'|'oval'
 const finishNames:Partial<Record<Finish,string>>={wood:'木材',floor:'地砖',stone:'石材',stucco:'灰泥'}
@@ -44,13 +45,12 @@ export class LevelBuilder {
  batches=new Map<string,{shape:Shape;finish:Finish;roof:boolean;items:Instance[]}>()
  mats=new Map<Finish,T.MeshStandardMaterial>()
  blockers:Obstacle[]=[]
+ platforms:Platform[]=[]
  private footings:Footprint[]=[]
- activeNumber=''
- originals=new Map<T.InstancedMesh,{matrices:Float32Array,colors:Float32Array}>()
  room!:Room
  ceiling=false
  labels:{t:string;x:number;y:number;z:number;w:number;h:number;angle:number;fg:string;bg:string;room:string}[]=[]
- constructor(public level:Floor,public pbr:SurfaceMap,public world=false){
+ constructor(public level:Floor,public pbr:SurfaceMap){
    this.group.name=level.building+' / '+level.storey+' 层'
    this.group.position.y=level.elevation;this.group.add(this.cover)
    this.cover.name='天花与灯具'
@@ -59,6 +59,22 @@ export class LevelBuilder {
  obstacle(x:number,z:number,width:number,depth:number,yaw=0){
    const c=fromLocal(this.room,x,z)
    this.blockers.push({...c,width,depth,angle:this.room.angle+yaw})
+ }
+ // One placement defines the visible riser, its top and the solid edge.
+ platform(x:number,y:number,z:number,width:number,height:number,depth:number,color:string){
+   this.box(x,y,z,width,height,depth,color,'wood')
+   const c=fromLocal(this.room,x,z)
+   this.platforms.push({...c,width,depth,angle:this.room.angle,top:this.level.elevation+y+height})
+ }
+ surface(p:Point){
+   let top:number|undefined
+   for(const s of this.platforms){
+    if(Math.abs(p.x-s.x)+Math.abs(p.z-s.z)>s.width+s.depth)continue
+    const q=toLocal(s,p.x,p.z)
+    if(Math.abs(q.x)<=s.width/2+.00001&&Math.abs(q.z)<=s.depth/2+.00001)
+      top=Math.max(top??-Infinity,s.top)
+   }
+   return top
  }
  add(shape:Shape,x:number,y:number,z:number,w:number,h:number,d:number,c:string,finish:Finish,rot=0,solid=false){
    if(Math.min(w,h,d)<=0)return
@@ -141,7 +157,6 @@ export class LevelBuilder {
      if(!mat){mat=material(b.finish,this.pbr);this.mats.set(b.finish,mat)}
      const mesh=new T.InstancedMesh(sharedGeometry[b.shape],mat,b.items.length)
      mesh.name=key;mesh.receiveShadow=true;mesh.castShadow=!['window','lamp','water'].includes(b.finish)
-     mesh.userData.owners=b.items.map(item=>item.room)
      b.items.forEach((item,i)=>{mesh.setMatrixAt(i,item.matrix);mesh.setColorAt(i,item.color)})
      mesh.computeBoundingBox();mesh.computeBoundingSphere()
      ;(b.roof?this.cover:this.group).add(mesh)
@@ -153,47 +168,18 @@ export class LevelBuilder {
    this.cover.visible=false
    this.group.updateMatrixWorld(true)
  }
- // Do not submit the contents of dozens of rooms behind closed side walls.
- isolate(room?:Room){
-   const selected=room?.number??''
-   if(this.activeNumber===selected)return
-   this.activeNumber=selected
-   this.group.traverse(o=>{
-    if(o instanceof T.InstancedMesh&&o.userData.owners){
-     if(!this.originals.has(o))this.originals.set(o,{
-      matrices:new Float32Array(o.instanceMatrix.array),colors:new Float32Array(o.instanceColor!.array)
-     })
-     const {matrices,colors}=this.originals.get(o)!
-     let n=0
-     const ids:string[]=o.userData.owners
-     if(selected){
-      for(let i=0;i<ids.length;i++)if(ids[i]===selected){
-       o.instanceMatrix.array.set(matrices.subarray(i*16,i*16+16),n*16)
-       o.instanceColor!.array.set(colors.subarray(i*3,i*3+3),n*3)
-       n++
-      }
-     }else{
-      o.instanceMatrix.array.set(matrices);o.instanceColor!.array.set(colors);n=ids.length
-     }
-     o.count=n;o.visible=!!n;o.instanceMatrix.needsUpdate=true;o.instanceColor!.needsUpdate=true
-    }else if(o.userData.room)o.visible=!selected||o.userData.room===selected
-   })
- }
  contains(p:Point,r:Room,pad=.14){
    const hit=toLocal(r,p.x,p.z)
    return Math.abs(hit.x)<r.width/2-pad&&hit.z>-r.depth/2+pad&&hit.z<r.depth/2+r.corridor-pad
  }
  roomAt(p:Point){return this.level.rooms.find(r=>this.contains(p,r,-.005))}
- blocked(p:Point,rad=.225){
-   if(!this.world&&!this.level.rooms.some(r=>{
-    const hit=toLocal(r.wing,p.x,p.z)
-    return Math.abs(hit.x)<r.wing.width/2-rad&&Math.abs(hit.z)<r.wing.depth/2-rad
-   }))return true
-   return this.blockers.some(b=>{
+ blocked(p:Point,rad=.225,foot=this.level.elevation+.013){
+   const intersects=(b:Obstacle)=>{
     if(Math.abs(p.x-b.x)+Math.abs(p.z-b.z)>b.width+b.depth+rad*2)return false
     const q=toLocal(b,p.x,p.z)
     return (Math.max(0,Math.abs(q.x)-b.width/2)**2+Math.max(0,Math.abs(q.z)-b.depth/2)**2)<rad*rad
-   })
+   }
+   return this.platforms.some(s=>s.top>foot+.284&&intersects(s))||this.blockers.some(intersects)
  }
  spawn(r:Room){
    for(const back of [.86,1.35,.58,1.81,2.26,.39]){
@@ -214,6 +200,6 @@ export class LevelBuilder {
      o.material.dispose()
     }
    })
-   this.mats.forEach(m=>m.dispose());this.mats.clear();this.originals.clear()
+   this.mats.forEach(m=>m.dispose());this.mats.clear()
  }
 }

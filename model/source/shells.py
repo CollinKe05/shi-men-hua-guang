@@ -34,8 +34,7 @@ def subtract(polys,heights,aabb,cuts):
   if not polys:break
  return polys
 
-def carve(wings):
- allcuts=defaultdict(list)
+def prepare_cuts(wings):
  for g in wings.values():
   if g.style=='annex':
    g.cut(0,0,g.W*2,g.D*2,g.E(5)-.56,g.H+.36)
@@ -63,6 +62,10 @@ def carve(wings):
    g.gap('front',1,0,2.161)
    g.cut(0,g.D,2.16,2.27,.794,3.58)
   if g.style=='gym':g.cut(g.W+1,g.mid,3.37,2.24,.175,3.75)
+
+def carve(wings):
+ allcuts=defaultdict(list)
+ for g in wings.values():
   allcuts[g.mesh]+=g.cuts
  for (layer,mesh),groups in list(GROUPS.items()):
   cuts=allcuts.get(mesh)
@@ -110,6 +113,12 @@ def exterior_steps(g,entries):
    x=0 if not g.stairs else clamp(g.stairs[0]+S/2+1.4,-W+1.26,W-1.26)
    if g.key==('天佑楼',0):x=-.495
    if g.key==('文叙楼',1):x=0
+   # Here the outside landing is the platform of the adjacent wing.
+   # Use the actual opening centre so the path clears both corner piers.
+   if g.key==('飞鸿楼',2):
+    x=min(((a+b)*.5 for a,b in g.gaps['front',1]),key=lambda u:abs(u-x))
+    entries.append(dict(name=g.name,wing=g.i,point=P(x,D+1.13),to=P(x,g.mid),priority=False))
+    return
    entries.append(dict(name=g.name,wing=g.i,point=P(x,D+1.13),to=P(x,g.mid),priority=False))
    g.terrain.append((x,2.19,1,1.66))
 
@@ -121,7 +130,7 @@ def wall(g,x,z,w,y,h,d,c,mat=None):
   # hidden caps and the coincident end faces of adjacent room partitions.
   ps=corners(g.P(x,z),w,d,g.a)
   sides(ps,y,y+h,c,mat)
- elif w<.18 and d<.18 and h>.8 and mat!='金属':
+ elif w<.27 and d<.27 and h>.75:
   sides(corners(g.P(x,z),w,d,g.a),y,y+h,c,mat)
  else:box(g.P(x,z),w,d,y,h,c,g.a,mat)
 
@@ -158,10 +167,16 @@ def railing(g,f,e):
     for j in range(div+1):wall(g,a+j*w/div,D-.02,.055,e+.73,.33,.052,'839088','金属')
    # Piers always attach to solid railing. Do not place one in a bridge opening.
    div=max(1,round(w/bay))
+   # Set a terminal pier back from an end-to-end gallery. A person can
+   # cut the inside corner without striking the far wing's first column.
+   left=a+(.85 if a<=-W+.04 and g.gaps['left',f] else .181)
+   right=b-(.85 if b>=W-.04 and g.gaps['right',f] else .181)
    for j in range(div+1):
-    x=a+.181+(w-.362)*j/div
-    if w<.4 or any(u-.166<x<v+.166 for u,v in g.gaps['front',f]):continue
+    x=left+(right-left)*j/div
+    if w<.4 or right<left or any(u-.166<x<v+.166 for u,v in g.gaps['front',f]):continue
     if f==1 and any(abs(x-u)<d*.5 for u,d in g.halls):continue
+    # A ground-floor ramp reserves its entire width between the piers.
+    if f==1 and any(side>0 and abs(x-u)<d*.5+.174 for u,d,side,_ in g.terrain):continue
     wall(g,x,D-.235,.341,e,g.H-.216,.358,trim,'灰泥')
  if f>1 or indoor:
   for s,side in [(-1,'left'),(1,'right')]:
@@ -190,6 +205,67 @@ def slabset(g,f):
   wall(g,0,D+.042,2*W,e-.218,.217,.131,g.paint[1])
   if f>1 and g.style!='red':wall(g,0,-D-.049,2*W,e-.22,.212,.203,g.paint[1])
  railing(g,f,e)
+
+def clear_window(g,f,a,b,u,size):
+ # Spans which must stay solid in the reference facades. Keep glass clear
+ # of plaques, adjoining wings, lobby fronts and the fluted vertical piers.
+ mask=[]
+ depth=0
+ if g.key==('天佑楼',0):
+  if f<=2:mask.append((-8.64,7.68))
+  else:
+   mask.extend((j*4.384-.495-.162,j*4.384-.495+.162) for j in range(-5,6))
+  if u<-20.28:
+   depth=.973
+   mask.append((-20.48,g.W))
+ elif g.key==('天佑楼',1) and f<=2:mask.append((2.8,g.W))
+ elif g.key==('有为楼',0):mask.append((12.52,g.W))
+ elif g.key==('文叙楼',0) and u>14.51:
+  # Corner bays project over the shoreline. The outer face is slightly
+  # oblique to the structural grid.
+  depth=1.16+(u-16.08)*.0104
+  mask.append((-g.W,14.79))
+ elif g.key==('文叙楼',1):
+  for pos in [(99.24,-63.91),(107.63,-62.8193)]:
+   t=g.XY(pos)[0];mask.append((t-.193,t+.193))
+ elif g.key==('飞鸿楼',0):
+  mask.extend((x-.68,x+.68) for x in (j*12.389 for j in range(-2,3)))
+  mask.extend((x-2.19,x+2.19) for x in (-28.56,28.56))
+ elif g.key==('精英楼',0):mask.append((1.23,g.W))
+ elif g.key==('办公楼',6):
+  if f==1:mask.append((-5.08,5.08))
+  if f==4:mask.append((-8.32,8.32))
+ elif g.style=='science' and g.i<2:
+  if f==2:mask.append((-10.62,10.62))
+  if abs(u)>33.76:depth=.736
+  else:
+   mask.extend((j*5.7-.229,j*5.7+.229) for j in range(-5,6))
+   mask.extend([(-g.W,-33.54),(33.54,g.W)])
+ elif g.name=='启沅楼' and g.i<2:
+  if abs(u)>19.15:
+   depth=.745
+   mask.append((-19.28,19.28))
+  else:mask.extend([(-g.W,-19.08),(19.08,g.W)])
+ elif g.key==('启沅楼',3):mask.extend([(-g.W,-10.46),(10.46,g.W)])
+ if mask:
+  bounds=[(max(a,p),min(b,q)) for p,q in mask if p<b and q>a]
+  left,right=max(join_intervals(bounds,a,b),key=lambda t:t[1]-t[0],default=(a,a))
+  size=min(size,right-left-.376)
+  if size<.895:return None
+  u=clamp(u,left+.188+size/2,right-.188-size/2)
+ return u,size,depth
+
+def reveal(g,u,width,low,high,depth,trim):
+ # The outer masonry of a stair tower or corner bay can stand more than
+ # a metre in front of the glazing. Cut its actual surface, then line all
+ # four sides of the aperture and finish the weather face with a sill.
+ D=g.D
+ g.cut(u,-D-depth/2,width,depth+.51,low,high-low)
+ z=-D-depth/2
+ for side in (-1,1):
+  wall(g,u+side*(width/2+.036),z,.072,low,high-low,depth+.108,trim)
+ wall(g,u,z,width+.14,high,.081,depth+.113,trim)
+ wall(g,u,z-.038,width+.182,low-.094,.098,depth+.191,trim,'石材')
 
 def room_shell(g,f,r):
  x,w=r['offset'],r['width']
@@ -237,24 +313,26 @@ def room_shell(g,f,r):
   u=x+(j+.5-count/2)*stride
   size=stride*(.745 if g.style in ('science','red','admin') else .687)
   frame='978A7F' if g.style=='red' else trim
-  blank=g.key==('天佑楼',1) and f<=2 and u>2.8
+  a=x-W if not j else u-stride/2
+  b=x+W if j==count-1 else u+stride/2
+  opening=clear_window(g,f,a,b,u,size)
   if not bespoke and not solidwall:
-   if blank:
-    pier(u,stride+.378, sill,top-sill)
+   if not opening:
+    pier((a+b)*.5,b-a,sill,top-sill)
     continue
-   a=x-W if not j else u-stride/2
-   b=x+W if j==count-1 else u+stride/2
+   u,size,projection=opening
+   if projection:reveal(g,u,size,e+sill,e+top,projection,frame)
    pier((a+u-size/2)/2,u-size/2-a,sill,top-sill)
    pier((u+size/2+b)/2,b-u-size/2,sill,top-sill)
-   panel(P(u,-D+.048),g.a,size,e+sill,top-sill,'7B9B9E','外窗')
+   panel(P(u,-D+.048),g.a,size,e+sill,top-sill,'52AAA1' if g.style=='feihong' else '7B9B9E','外窗')
    for sign in (-1,1):
     wall(g,u+sign*size/2,-D+.041,.077,e+sill,top-sill,.17,'647271')
     wall(g,u+sign*size/6,-D+.052,.054,e+sill,top-sill,.079,'5D7271')
    wall(g,u,-D+.04,size,e+top-.451,.045,.115,'556A68')
    wall(g,u,-D+.021,size+.162,e+sill-.098,.114,.36,frame)
    wall(g,u,-D+.048,size+.16,e+top-.059,.064,.162,'61706B')
-   if (j+f+int(x))%3==0 and g.style not in ('red','admin'):ac(P(u-stride*.358,-D-.238),g.a,e+.317)
-  elif not bespoke and not blank:window(P(u,-D-.014),g.a,size,e+sill,top-sill,glass,frame,3)
+   if not projection and (j+f+int(x))%3==0 and g.style not in ('red','admin'):ac(P(u-size*.31,-D-.238),g.a,e+.274)
+  elif not bespoke and opening:window(P(opening[0],-D-.014),g.a,opening[1],e+sill,top-sill,glass,frame,3)
   if not solidwall and bespoke:
    panel(P(u,-D+.12),g.a+pi,size+.231,e+sill-.09,top-sill+.186,'536762')
    panel(P(u,-D+.127),g.a+pi,size,e+sill,top-sill,'D7E9E3','透光窗')
@@ -329,6 +407,14 @@ def stair(g,x,f,outside=None):
  az=g.a+(pi/2 if outside is not None else 0)
  box(P(x,turn),S-.144,1.58,e+h-.184,.184,'DFDFD6',az,'石材')
  box(P(x,turn),S-.174,.112,e+h,.007,'C4AC82',az)
+ # The two tread strips, the full-width landing and the adjacent storey
+ # use different edge lengths. After mesh quantisation an oblique long
+ # edge can miss a shorter one by a fraction of a millimetre. Recess a
+ # common bearing just below the visible tile at all three splices.
+ for u,v,width,level in [(x,far,S-.176,e+h),
+                         (x-side,start,2*side-.126,e),
+                         (x+side,start,2*side-.126,e+g.H)]:
+  box(P(u,v),width,.093,level-.132,.128,'D7D5CD',az,'石材')
  # Splayed concrete stringer and treads; the underside follows the slope.
  rise=h/n
  for way in [0,1]:

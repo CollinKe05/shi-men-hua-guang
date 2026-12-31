@@ -115,7 +115,7 @@ def court(p,a=0,style=0,kind='basket',s=1):
   for x in [-w-.2,w+.2]:cyl(L(x,0),.06,.15,ht,white,6)
   for i in range(6):tube(flat(L(-w-.2,0),ht-i*.12),flat(L(w+.2,0),ht-i*.12),.036 if not i else .017,white if not i else '526565',4,cap=False)
 def podium():
- p=tr(-53,7)
+ p=tr(-53.47,7)
  def L(x,y):return loc(p,at,x,y)
  for j in [-1,1]:
   for i in range(6):
@@ -125,14 +125,86 @@ def podium():
   for i in range(2):fence([L(-1.7,j*(10.6+i*23.7)),L(3.6,j*(10.6+i*23.7))],.42,.82,gap=1)
  box(p,7,20,.1,1.39,'DDD5C5',at)
  box(p,7.2,20.4,1.49,.18,'FBF0DA',at)
- stairs(L(3.56,0),at+pi/2,14,9,rise=.172,run=.29)
+ stairs(L(3.56,0),at+pi/2,14,9,rise=.172,run=.274)
  box(L(-2.9,0),.45,20,1.66,3.93,'F2E6CD',at)
  sign('佛山市南海区石门中学',L(-2.65,0),at+pi/2,4.1,1.06,'AC382B',1.37,bold=True)
  for k in [-1,0,1]:
   cyl(L(-3.2,k*4),.097,.1,14 if k==0 else 13.1,'EEEFE8',8,mat='金属')
  box(L(.25,0),1.54,18.3,1.7,.91,'BC6145',at)
- occupy(block(p,9.8,70,at),'看台')
+ occupy(union_all([block(p,7.312,20.48,at),block(L(4.786,0),2.583,14.16,at),
+                   *[block(L(1.453,22.409*s),5.141,24.062,at) for s in (-1,1)]]),'看台')
+def red_flag(p,a,z,w):
+ # Width and height on a 30 × 20 grid, including the four inward-pointing stars.
+ def point(x,y,side=0):
+  t=x/30
+  return flat(loc(p,a,-t*w,.046*w*sin(t*7.35)-side*.009),z-w*(y/30+.096*t-.027*sin(t*5.2)))
+ for j in range(30):
+  quad(point(j,0),point(j,20),point(j+1,20),point(j+1,0),tint('E6251B',.95+.094*sin((j+.5)*.235)))
+ for x,y,r in [(5,5,3),(10,2,1),(12,4,1),(12,7,1),(10,9,1)]:
+  phase=-pi/2 if r==3 else atan2(5-y,5-x)
+  pts=[(x+cos(phase+i*pi/5)*r*(1 if i%2==0 else .382),y+sin(phase+i*pi/5)*r*(1 if i%2==0 else .382)) for i in range(10)]
+  for i in range(10):
+   for side in (-1,1):face([point(x,y,side),point(*pts[i-1],side),point(*pts[i],side)],'FFDD42')
+
+def flag_terrace():
+ a=at-pi/2
+ c=tr(51.6,20.3)
+ def L(x,y):return loc(c,a,x,y)
+ def B(x,y,w,d,z,h,col):box(L(x,y),w,d,z,h,col,a,'石材')
+ occupy(block(c,10.32,4.216,a),'构筑物')
+ B(0,0,10.32,4.206,.111,.686,'BAAF9E')
+ B(0,0,10.394,4.312,.797,.1,'F0E8D9')
+ stairs(L(0,-2.147),a,6.323,5,.154,.307,.127,'E3DDD1')
+ for s in (-1,1):
+  for i in range(5):
+   h=.139+(5-i)*.155
+   B(s*3.291,-2.303-i*.307,.236,.315,.113,h-.013,'E5DCCE')
+  for x,y in [(3.495,-1.973),(5,-1.973),(5,0),(5,1.973)]:
+   B(s*x,y,.275,.275,.898,.79,'EFEBDD')
+   B(s*x,y,.345,.345,1.678,.097,'F6EDE0')
+   egg(flat(L(s*x,y),1.838),.096,.096,.096,'E7E3DA',8,4)
+  for z,d,h in [(.89,.132,.11),(1.526,.16,.14)]:
+   B(4.25*s,-1.973,1.45,d,z,h,'F7F2E7')
+   B(5*s,0,d,3.931,z,h,'EEEADF')
+  for j in range(12):B(5*s,-1.802+j*.327,.081,.107,.997,.568,'E7E5D9')
+  for j in range(4):B(s*(3.814+j*.289),-1.973,.088,.088,.997,.568,'F0EADD')
+ fence([L(-4.975,1.979),L(4.975,1.979)],.9,.711,'EAE4D7',.77,.053,2)
+ for i in (-1,0,1):
+  p=L(3.41*i,.796)
+  B(3.41*i,.796,.732,.754,.892,.366,'9F9B91')
+  B(3.41*i,.796,.798,.811,1.254,.094,'FBF4E9')
+  h=14.07 if not i else 12.93
+  cyl(p,.124,1.348,h-1.348,'D3D4CF',10,.055,'金属')
+  egg(flat(p,h),.095,.095,.095,'D4AF68',8,5,mat='金属')
+  if not i:red_flag(p,a,h-.172,2.91)
+ feature('升旗台',c,6.961,'运动','400 米田径场东侧，靠羽毛球场。台阶朝向跑道。',31,279,12,2)
+ court(tr(62.28,16.91),at+pi/2,3,'badminton')
+
+def lakeside_sign():
+ # The bilingual green street sign in the photograph, not the red plaza sculpture.
+ p=(-18.26,-67.61);a=-1.287
+ def L(x,y):return loc(p,a,x,y)
+ w,h,z=3.264,.958,2.013
+ cyl(p,.165,.113,.142,'AFACA5',12)
+ cyl(p,.078,.198,z-.18,'B4BBBC',12,.058,'金属')
+ cyl(p,.082,z-.25,.269,'BFC6C7',12,.179,'金属')
+ box(p,w,.085,z,h,'ECEDE5',a,'金属')
+ for f in [-1,1]:
+  y=-.048*f
+  angle=a if f==1 else a+pi
+  panel(L(0,y),angle,w-.014,z+.231,h-.232,'228856')
+  sign('我在石門很想你',L(0,1.126*y),angle,z+.608,.281,'FAFFF5',1.237,bold=True)
+  sign("I'M IN SHIMEN , MISSING YOU",L(0,1.109*y),angle,z+.12,.088,'283A39',1.031,bold=True)
+  for t,u,v in [(-1,'北','N'),(1,'南','S')]:
+   sign(u,L(-1.451*t,1.156*y),angle,z+.595,.141,'F9FAED',bold=True)
+   sign(v,L(-1.412*t,1.178*y),angle,z+.119,.107,'2A3735',bold=True)
+   face([flat(L(-1.511*t,1.176*y),z+.052),flat(L(-1.511*t,1.176*y),z+.197),flat(L(-1.591*t,1.176*y),z+.125)],'303C3A')
+ occupy(Point(p).buffer(.176),'构筑物')
+ feature('我在石门',p,2.243,'景观','钟麟湖与田径场相接的湖岸上，绿牌写着「我在石门很想你」。',7.61,286,2.4,1)
+
 def sports():
+ with group('06 运动','升旗台 · 田径场东侧羽毛球场'):flag_terrace()
+ with group('08 小品','我在石门 · 钟麟湖西岸'):lakeside_sign()
  with group('06 运动','400 米田径场 · 足球场'):stadium(track,at,True)
  feature('400 米田径场',track,1,'运动','红色环形跑道，中央足球场与西侧主席台。按标准 400 米跑道近似放样。',212,122,49,0)
  with group('06 运动','主席台与阶梯看台'):podium()

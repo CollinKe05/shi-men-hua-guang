@@ -58,7 +58,7 @@ function collect(layout,r){
 let rooms=0
 for(const [name,building] of Object.entries(buildings))for(let f=1;f<=building.floors;f++){
  const d=makeFloor(name,f)
- const layout=assembleLayout(d,new Map(),true)
+ const layout=assembleLayout(d)
  const pieces=d.rooms.map(r=>collect(layout,r))
  floors.push({name,level:f,z:d.elevation,rooms:pieces})
  rooms+=pieces.length

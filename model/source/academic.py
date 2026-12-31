@@ -52,6 +52,7 @@ def office():
   B(s*18.32,0,.227,30.61,16.28,.31,CREAM)
   B(s*14.54,0,.268,30.6,16.28,.33,CREAM)
  # 中部升高的玻璃厅及弧面采光顶
+ occupy(block(c,27.9,20.21,a),'建筑')
  B(0,0,27.9,20.21,.11,15.18,'B8B49F')
  for j in range(14):
   u=pi*(j/14-.5);v=pi*((j+1)/14-.5)
@@ -89,7 +90,7 @@ def science():
     window(L(s*39.43,t*20.59),a+s*pi/2,2.43,.96+H*j,2.05,'607D79','E6C7A5',3)
    B(s*36.63,t*20.62,6.07,13.34,h+2.63,.268,'EFBD98')
   # 两侧开敞外廊
-  for y in [-11.9,-5.95,0,5.95,11.9]:
+  for y in [-11.9,-6.73,-2.76,2.76,6.73,11.9]:
    B(40.69*s,y,.55,.55,.14,h,'DB9476')
   for j in range(1,7):
    B(39.92*s,0,2.56,27.15,j*H-.188,.418,CREAM)
@@ -100,22 +101,47 @@ def science():
    if j%2==0:B(xx,s*26.89,.153,.191,.16,h,'F6DBAC')
   for j in range(11):arch(L((j-5)*5.7,s*26.47),a,5.45,.79,2.51,1.22,'C57D5C')
   B(0,26.92*s,64.75,.56,3.858,.42,'EFBB95')
-  # 屋顶白色弧形框架和稀疏竖撑
-  def hz(xx):return h+1.7+3.215*(1-(xx/33.4)**2)
-  for j in range(-6,7):
-   if j%2==0:B(j*5.39,24.8*s,.64,.673,h+.35,hz(j*5.39)-h-.34,'F2C89D')
-  for i in range(28):
-   x=-33.4+66.8*i/28;x2=x+66.8/28
-   for y in (24.803*s,23.28*s):
-    p=L(x,y);q=L(x2,y);z=hz(x);v=hz(x2)
-    sides3=[loc(p,a,0,-.30),loc(q,a,0,-.30),loc(q,a,0,.30),loc(p,a,0,.30)]
-    lo=[flat(g,k) for g,k in zip(sides3,[z,v,v,z])]
-    hi=[flat(g,k+.68) for g,k in zip(sides3,[z,v,v,z])]
-    face(hi,CREAM);face(lo[::-1],CREAM)
-    for j in [1,3]:quad(lo[j-1],lo[j],hi[j],hi[j-1],'F4D4AA')
-   if i%2==0:B(x,24*s,.21,1.67,hz(x)+.274,.366,CREAM)
-  B(0,s*26.926,20.9,1.06,4.24,2.59,'DB8D70')
-  sign('科学楼',L(0,s*27.496),a+(pi if s>0 else 0),5.61,1.357,'71372D',1.98)
+  # The two slim rooftop ribs seen from the lake are separate from the
+  # axial entrance. They bear no lettering.
+  for y in (23.18*s,24.71*s):
+   xs=np.linspace(-33.18,33.18,29)
+   def crown_z(x):return h+1.24+3.315*(1-(x/33.18)**2)
+   for u,v in zip(xs,xs[1:]):
+    span=[flat(L(x,y+dy),crown_z(x)) for x,dy in [(u,-.216),(v,-.216),(v,.216),(u,.216)]]
+    top=[(i,j,k+.534) for i,j,k in span]
+    face(top,CREAM);face(span[::-1],CREAM)
+    for i in (1,3):quad(span[i-1],span[i],top[i],top[i-1],'F2CEAC')
+   for x in xs[::4]:B(x,y,.418,.42,h+.35,crown_z(x)-h-.35,'EFCAAA')
+ # The portico faces the central avenue, opposite the administration
+ # building. Its curved lintel is clear of the open access gallery.
+ def crown(y):return 13.68+1.26*cos(y*pi/23.6)
+ def outside(y):return -42.02-1.28*cos(y*pi/23.6)
+ for y in [-10.82,-5.63,5.63,10.82]:
+  x=outside(y)
+  for w,z,t,col in [(1.09,.113,.41,'B59D84'),(.811,.523,11.13,'B7624A'),(.98,11.653,.285,'F2D3A8')]:
+   B(x,y,w,.867,z,t,col)
+  B(x-.425,y,.082,.388,.525,11.09,'E9A485')
+ for j in range(28):
+  u,v=[-11.8+.84285714*t for t in (j,j+1)]
+  for off,z0,z1,color in [(-.11,11.84,12.14,'FDE4C1'),(.0,12.14,None,'C86E52'),(-.09,None,0,'FAE7C9')]:
+   def edge(y):
+    low=crown(y) if z0 is None else z0
+    high=crown(y)+.285 if z1==0 else crown(y) if z1 is None else z1
+    x=outside(y)+off-.47
+    return [flat(L(k,y),z) for k,z in [(x,low),(x,high),(x+.797,high),(x+.797,low)]]
+   p,q=edge(u),edge(v)
+   for k in range(4):quad(p[k-1],q[k-1],q[k],p[k],color)
+   if j==0:face(p,color)
+   if j==27:face(q[::-1],color)
+ for i,ch in enumerate('科学楼'):
+  y=(i-1)*3.13
+  sign(ch,L(outside(y)-.535,y),a-pi/2-atan(.17*sin(y*pi/23.6)),13.46,1.79,'FFE0A1',bold=True)
+ for j in range(-5,6):
+  y=j*2.1
+  B((outside(y)-40.97)/2,y,-outside(y)-40.97,.243,11.693,.253,'E7B590')
+ # Thin canopy above the opening, with no centre post through the path.
+ B(-42.56,0,3.1,8.06,3.625,.238,'F5D6AE')
+ B(-44.06,0,.18,8.23,3.617,.33,'995941')
  # 内庭草坪、弯路和花木
  g=block(L(0,0),49.87,26.28,a)
  plane(g,.147,'C8CCB6')
@@ -125,33 +151,98 @@ def science():
   for i in range(4):
    inst('香樟'+str(i),'09 植被','科学楼内庭',L(s*(6+i*4.45),(-1)**i*7.18),.16,R(-3,3),R(.42,.67))
  occupy(g)
- feature('科学楼',c,27.65,'教学','东北侧围合式实验楼，保留中庭、角部楼梯塔和屋顶弧梁。',140,122,31,0)
+ feature('科学楼',c,26.18,'教学','围合式实验楼，弧形门楣朝向七彩广场的中轴，与办公楼相对。',140,319,31,0)
 
 def schoolmark(p,a,z):
- # 楼顶白框标志，两面都以几何轮廓绘出
- for x in (-2.04,2.04):
-  for y in (-2.04,2.04):
-   box(loc(p,a,x,y),.35,.35,z,4.47,CREAM,a)
- for h in (.42,2.76,4.03):rail(corners(p,4.12,4.12,a),.31,z+h,.31,CREAM,True)
+ # 2026 招生片 04:16.6，四列红砖肋、两道菱形框与青绿色校徽。
+ white='F1EDDE';green='06683F';red='97463E'
+ def C(x,y):return loc(p,a,x,y)
+ # The brick lantern is wholly supported by the slab. No second opaque
+ # stair tower extends through the gallery underneath it.
+ box(p,5.66,5.66,z,.173,'E8D7BA',a,'石材')
+ box(p,4.84,4.84,z+.173,2.37,'385C63',a,'玻璃')
  for i in range(4):
-  aa=a+i*pi/2
-  def L(x,h,w=.0):return flat(loc(p,aa,-x,-2.18-w),z+h)
-  for s in [-1,1]:tube(L(0,5.11),L(s*2.15,4.18),.193,CREAM,6)
-  for t in tris(Polygon([(-1.43,1.11),(-.84,2.68),(-.36,2.17),(.02,2.99),(.83,2.43),(1.38,1.77),(.76,1.87),(.26,1.04),(-.26,1.82)])):
-   face([L(x,y,.049) for x,y in t],'117350')
-  sign('S',loc(p,aa,0,-2.24),aa,z+3.04,1.55,'117350',bold=True)
+  faceAngle=a+i*pi/2
+  def P(x,y):return loc(p,faceAngle,-x,-y)
+  def V(x,t,d=2.624):return flat(P(x,d),z+t)
+  for x in [-2.455,-.823,.823]:
+   w=.394 if x<-2 else .339
+   box(P(x,2.455),w,.394,z+.173,3.018,red,faceAngle,'红砖')
+   box(P(x,2.455),w,.394,z+3.191,(5.365 if x<-2 else 4.707),white,faceAngle)
+  for t,w,col in [(2.48,.23,red),(3.16,.16,white),(3.71,.119,white),(4.159,.14,white),(5.25,.223,white),(6.74,.092,white)]:
+   box(P(0,2.455),4.855,.214,z+t,w,col,faceAngle)
+  for x in [-1.64,0,1.64]:
+   corners4=[V(x+u,v+4.78,2.477) for u,v in [(0,.434),(.418,0),(0,-.434),(-.418,0),(0,.434)]]
+   wire(corners4,.09,white,4)
+  contour=[(-2.586,8.337),(-1.276,8.337),(0,8.884),(1.276,8.337),(2.586,8.337)]
+  for (u,h),(v,t) in zip(contour,contour[1:]):
+   x,y=[V(u,h,k) for k in (2.277,2.65)]
+   f,g=[V(v,t,k) for k in (2.277,2.65)]
+   xx,yy,ff,gg=[(k,l,m+.346) for k,l,m in [x,y,f,g]]
+   for points in [(x,f,g,y),(xx,yy,gg,ff),(x,xx,ff,f),(y,g,gg,yy)]:face(points,white)
+  box(P(0,2.457),.13,.196,z+7.665,1.24,white,faceAngle)
+  # One medallion and two green shapes, spaced from the lattice behind it.
+  def stamp(poly,off,color):
+   for tri in tris(poly):face([V(x,t,off) for x,t in tri],color)
+  medallion=Point(0,6.834).buffer(1.414,quad_segs=12)
+  stamp(medallion,2.666,white)
+  stamp(Polygon([(-1.193,6.432),(-.578,7.344),(0,6.898),(.635,7.29),(1.184,6.397),(.443,6.651),(0,5.669),(-.433,6.661)]),2.694,green)
+  disc=Point(0,7.559).buffer(.479,quad_segs=10)
+  for upper in (True,False):
+   cut=union_all([rect(-.56,7.559,0,7.682),rect(-.05,7.451,.54,7.559)])
+   part=disc.difference(cut).intersection(rect(-1,7.559,1,8.18) if upper else rect(-1,6.98,1,7.559))
+   stamp(part,2.701,green)
+ cyl(C(-2.447,-2.442),.022,z+8.683,1.817,'78766D',7,.008,mat='金属')
+ feature('校徽塔',p,z+8.22,'地标','文叙楼屋顶的红砖立柱、白色菱格和四面绿色校徽。',35,321,9,1)
+
+def teaching_roof(wings,connections):
+ # The eaves, parapets and connector covers share a single planar partition.
+ # A perimeter wall across the staggered join used to cut through its neighbour.
+ names=('天佑楼','文叙楼')
+ roof={}
+ for n in names:
+  parts=[block(w['center'],w['width'],w['depth'],w['angle']) for w in WINGS if w['name']==n]
+  roof[n]=union_all(parts).buffer(.244,join_style=2)
+ assert roof[names[0]].distance(roof[names[1]])>3.5
+ z=wings['文叙楼',0].E(8)-.22
+ # Retain the separate lift penthouses, trim parapets around them.
+ obstacles=union_all([block(c,w+.22,d+.22,a) for c,w,d,a in [
+   ((80.82,-111.71),6.93,15.25,.236),((35.514,-115.366),5.85,14.4,.201),
+   ((91.65,-73.49),5.77,18.61,.124)]])
+ with group('11 屋面与顶棚','教学楼 · 咬合屋面'):
+  plates=union_all([*roof.values(),*connections])
+  main=plates.difference(obstacles.buffer(-.11,join_style=2))
+  solid(main,z,.324,CREAM)
+  finish=main.buffer(-.228,join_style=2)
+  plane(finish,z+.329,'BCB6AC','石材')
+  parapets=plates.buffer(-.09,join_style=2).difference(plates.buffer(-.282,join_style=2)).difference(obstacles)
+  solid(parapets,z+.324,.586,'E3D6C2')
+  solid(parapets.buffer(.026,join_style=2),z+.91,.093,'FFF5E4')
+  # Anchor the emblem inside the north end of the east wing, well clear
+  # of the shared connector roof and its parapet.
+  east=wings['文叙楼',0]
+  p=east.P(-east.W+4.396,-.209)
+  a=east.a-pi/2
+  seat=block(p,5.66,5.66,a)
+  assert finish.contains(seat) and seat.distance(union_all(connections))>1.
+ with group('03 教学与行政','校徽塔'):
+  schoolmark(p,a,z+.329)
+  # North wall plaque, above the through-passage.
+  box(east.P(-east.W-.08,-3.08),.16,2.641,8.76,15.66,'9A413A',east.a,'红砖')
+  sign('文叙楼',east.P(-east.W-.186,-3.08),a,18.87,1.313,CREAM,1.642,True)
+
 def academic():
  for nm,f in [('办公楼',office),('冯志强体艺楼',hall),('科学楼',science)]:
   with group('03 教学与行政',nm):f()
  H=3.62
  def red(p,q,d=13.16,levels=7,corr=1,stilt=True,ends=True):
-  return segment(p,q,d,levels,'red',H=H,corr=corr,pilotis=stilt,ends=ends,air=False,plant=False)
+  return segment(p,q,d,levels,'red',H=H,corr=corr,pilotis=stilt,ends=ends,air=False,plant=False,roof=levels!=7)
  with group('03 教学与行政','天佑楼'):
   p=(33.92,-115.29);q=(82.49,-105.52)
   h=red(p,q,13.35,7,1,False,False)
   # 广州日报 2023 年揭幕照片中的无窗砖墙、右侧回转墙和石沿。
   segment((79,-120.25),(112.15,-109.98),13.5,7,'red',H=H,corr=1,ends=False,air=False,
-          plant=False,blank={(-1,f,b) for b in (5,6) for f in (0,1)})
+          plant=False,roof=False,blank={(-1,f,b) for b in (5,6) for f in (0,1)})
   def niche(x,y):return loc((106.68,-120.43),.3,x,y)
   box(niche(-1.62,.18),.322,2.886,.033,2*H+.097,'B14E42',.3,'红砖')
   box(niche(.06,.205),3.03,2.56,.037,.088,'8D805E',.3,'泥土')
@@ -201,9 +292,9 @@ def academic():
     for a in (pi+.15,pi/2+.15):
      l=loc((x,y),a,0,-(5.07 if a>pi else 3.81))
      window(l,a,5.62,H*i+1,1.87,'485B61','9A6457',4,True)
-  tower((122.38,-109.9),.16,7.17,16.85,28.47,'red','文叙楼',-1,7,grooves=True)
+  # The lift head and emblem are both built on the finished roof below.
+  # Keep the gallery and the through-lobby free of an extra tower core.
   tower((91.65,-73.49),.124,5.77,18.61,26.88,'red',rows=7,grooves=False)
   for x in (99.24,107.63):
    box((x,-63.91+(x-99.24)*.13),.35,.57,3.66,21.69,CREAM,.13)
-  schoolmark((118.28,-103.53),.172,h+.93)
-  feature('文叙楼',(118,-86),28.7,'教学','玉泉东翼，折向湖边的红砖立面、阶梯转角和楼顶白框校徽。',114,145,29,0)
+  feature('文叙楼',(118,-86),32.8,'教学','玉泉东翼，折向湖边的红砖立面、阶梯转角和楼顶白框校徽。',114,145,29,0)

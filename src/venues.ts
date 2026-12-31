@@ -79,13 +79,15 @@ function swimming(b:LevelBuilder,r:Room){
 function basketball(b:LevelBuilder,r:Room){
  const W=r.width/2
  // Recessed stage and drapery on the end wall.
- b.box(-W+3.261,.023,0,6.272,.958,23.41,'#b67647','wood',true)
- b.box(-W+.329,.982,0,.28,5.073,22.098,'#392e31')
+ b.platform(-W+3.261,.023,0,6.272,.958,23.41,'#b67647')
+ b.box(-W+.329,.982,0,.28,5.073,22.098,'#392e31','cloth',true)
  b.box(-W+5.7,5.58,0,.347,.975,24.056,wine,'cloth')
  for(const s of [-1,1]){
   for(let j=0;j<13;j++)b.post(-W+5.8,.982,s*(11.82-j*.196),.186,4.964,j<4?wine:'#24605b','cloth')
   b.box(-W+5.691,3.91,s*11.925,.811,1.433,.956,'#373439')
-  for(let j=0;j<5;j++)b.box(-W+6.458+j*.375,.028,s*8.224,.379,(5-j)*.19,3.245,'#c2895b','wood',true)
+  b.obstacle(-W+5.8,s*10.644,.372,2.724)
+  for(let j=0;j<5;j++)
+   b.platform(-W+6.397+(j+.5)*.375,.028,s*8.224,.375,(5-j)*.953/5,3.245,'#c2895b')
  }
  const o=1.8
  for(const s of [-1,1]){

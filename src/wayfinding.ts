@@ -17,7 +17,8 @@ export function finishPassages(b:LevelBuilder,r:Room){
   b.box(u,mid,z(rear+.014),3.323,1.059,.027,tile)
   b.box(u,mid+1.05,z(rear+.028),3.342,.047,.035,ebony)
   b.box(u,mid+.021,z(rear+.031),3.347,.156,.029,'#839a8c')
-  b.sign(f+'F　↗　'+(f+1)+'F',u,mid+1.546,z(rear+.062),1.325,.352,cream,green)
+  b.sign(f+'F　↗　'+(f+1)+'F',u-.673,mid+1.495,z(rear+.062),1.143,.322,cream,green)
+  b.sign(b.level.building,u+.77,mid+1.495,z(rear+.061),1.082,.318,green,'#e9e4d6')
   b.box(u,mid+2.364,z(rear+.091),1.138,.104,.189,'#afb9b0','iron')
   b.box(u,mid+2.346,z(rear+.135),1.04,.073,.134,'#fbf3d7','lamp')
   for(const s of [-1,1]){

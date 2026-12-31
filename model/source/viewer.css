@@ -1,14 +1,19 @@
 :root{--ink:#1d332f;--sub:#71817c;--accent:#175e50;--mint:#dfede5;--line:#dde5df;--pw:300px;--gap:21px;--radius:20px}
 *{box-sizing:border-box}html,body{margin:0;height:100%;width:100%;overflow:hidden}
 body,button,input{font-family:"Microsoft YaHei UI","PingFang SC","Noto Sans SC",system-ui,sans-serif;color:var(--ink);font-size:14px}
-body{background:radial-gradient(ellipse 95% 92% at 65% 39%,#fafbf6 0%,#e8eeea 75%,#e0e9e4 100%);-webkit-font-smoothing:antialiased}
+body{background:transparent;-webkit-font-smoothing:antialiased}
 button,input{border:none;background:none}button{border-radius:9px;cursor:pointer;transition:color .14s,background .14s,box-shadow .14s;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;white-space:nowrap}
 button:hover{color:var(--accent);background:#e8f0eb}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #6a9d8f;outline-offset:2px}
-button:active{transform:translateY(1px)}svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+/* Press feedback must never override the projected position of a room or landmark. */
+:where(button:active){transform:translateY(1px)}
+svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
 [hidden]{display:none!important}#stage{position:absolute;inset:0 0 0 calc(var(--pw) + var(--gap));overflow:hidden;user-select:none}
 #map,#map canvas,#labels{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+/* The model extends beneath the floating directories. Only the controls
+   and labels use the unobscured part of the screen. */
+#map{position:fixed}
 #map canvas{touch-action:none;cursor:grab}#map canvas:active{cursor:grabbing}#labels{pointer-events:none}
-#traces{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;display:block}
+#traces{pointer-events:none;position:fixed;inset:0;width:100%;height:100%;display:block}
 #traces path{fill:none;stroke-width:2.1px;stroke-linejoin:round;filter:drop-shadow(0 0 1px #fff)}
 #traces .relation{stroke:#156961;stroke-dasharray:6 4}
 #traces .way{stroke:#be4323;fill:#ffce892e;stroke-width:1.85px}
@@ -66,7 +71,6 @@ body.folded #panel{display:none}body.folded #stage{left:0}body.folded #menu{disp
 .touch{display:none}#scale{position:absolute;right:27px;bottom:26px;font-size:11px;color:#526762;text-align:center;font-weight:500;text-shadow:0 1px 1px #fff;pointer-events:none}
 #scale div{height:6px;width:65px;border:solid currentColor;border-width:0 1px 1px;margin-top:2px}
 .label{position:absolute;padding:4.5px 9px;border-radius:8px;border:1px solid #fff;background:#fdfffbf5;box-shadow:0 2px 8px #203a3226;font-size:12px;font-weight:600;line-height:1.38;pointer-events:all;transform:translate(-50%,-100%);white-space:nowrap;transition:none}
-.label:active{transform:translate(-50%,-100%)}
 .label:before{content:"";height:var(--lineh,13px);width:1px;background:#244d44a6;position:absolute;top:100%;left:50%}
 .label:after{content:"";width:6px;height:6px;border:1.5px solid #fff;box-shadow:0 1px 2px #203b3550;background:var(--c);position:absolute;top:calc(100% + var(--lineh,13px) - 4px);left:50%;border-radius:50%;transform:translateX(-50%)}
 .label.on,.label:hover{color:white;background:var(--accent);border-color:var(--accent);z-index:2}

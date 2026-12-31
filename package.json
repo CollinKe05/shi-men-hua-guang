@@ -14,8 +14,11 @@
     "preview": "vite preview",
     "offline": "node tools/offline.mjs",
     "rooms": "node tools/texture-maps.mjs && node tools/interior-data.mjs",
+    "routes": "npm run assets && node tools/walknet.mjs",
+    "validate": "node tools/validate-glb.mjs",
     "package": "npm run build && npm run offline && node tools/release.mjs",
     "pages:dev": "wrangler pages dev dist",
+    "pages:check": "node tools/check-pages.mjs",
     "pages:deploy": "wrangler pages deploy dist",
     "test": "npm run assets && node --test tests/*.test.mjs"
   },

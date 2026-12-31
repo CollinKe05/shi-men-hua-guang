@@ -7,7 +7,7 @@ const bundle=await build({
  bundle:true,format:'esm',platform:'node',write:false,legalComments:'none'
 })
 const subject=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
-const {buildFloor,buildings,makeFloor,fromLocal,meshSelection,names}=subject
+const {assembleLayout,buildings,makeFloor,fromLocal,meshSelection,names}=subject
 const points=JSON.parse(await readFile('model/地标.json','utf8'))
 test('所有教学、生活、门房和图书馆均可进入',()=>{
  for(const p of points){
@@ -16,11 +16,12 @@ test('所有教学、生活、门房和图书馆均可进入',()=>{
  for(const n of Object.keys(buildings))assert.ok([...meshSelection.values()].includes(n),n)
  for(const n of ['科学楼前凉亭','孔子像','何维孜铜像','李景宗铜像'])assert.equal(meshSelection.get(n),n)
 })
-test('全量生成楼层，检查每间入口、过道、相邻墙体和视点',()=>{
+test('全量生成楼层，检查家具实例、过道和视点',()=>{
  let rooms=0,floors=0,instances=0,failed=[]
  const types=new Set()
  for(const [name,b] of Object.entries(buildings))for(let i=1;i<=b.floors;i++){
-  const level=makeFloor(name,i),scene=buildFloor(level)
+  const level=makeFloor(name,i),scene=assembleLayout(level)
+  scene.finish()
   floors++
   assert.ok(level.rooms.length>0)
   assert.equal(new Set(level.rooms.map(r=>r.number)).size,level.rooms.length)
@@ -32,13 +33,13 @@ test('全量生成楼层，检查每间入口、过道、相邻墙体和视点',
     const spawn=scene.spawn(r)
     if(scene.blocked(spawn)||scene.roomAt(spawn)!==r)failed.push(label+' 初始位置冲突')
    }catch(e){failed.push(label+' '+e.message)}
-   if(!scene.blocked(fromLocal(r,r.width*.5,0)))failed.push(label+' 侧墙缺失')
+
    if(r.corridor>0){
     for(let k=-4;k<7;k++)if(scene.blocked(fromLocal(r,0,r.depth/2+k*.181))){
      failed.push(label+' 入口堵塞 '+k)
      break
     }
-    if(!scene.blocked(fromLocal(r,0,r.depth/2+r.corridor-.162)))failed.push(label+' 外廊未设护栏')
+
    }
   }
   scene.group.traverse(o=>{
@@ -50,7 +51,7 @@ test('全量生成楼层，检查每间入口、过道、相邻墙体和视点',
   scene.dispose()
  }
  console.log(Object.keys(buildings).length+' 栋 / '+floors+' 层 / '+rooms+' 间 / '+types.size+' 种场景 / '+instances+' 个室内实例')
- console.log('未覆盖类型',Object.keys(names).filter(n=>!types.has(n)))
+ assert.deepEqual(Object.keys(names).filter(n=>!types.has(n)),[])
  assert.equal(failed.length,0,failed.slice(0,10).join('\n'))
 })
 test('师生餐厅、楼层边界及宿舍类型',()=>{

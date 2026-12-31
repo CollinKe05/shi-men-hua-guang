@@ -1,0 +1,5 @@
+# Optional offline mesh generation only. The static site builds with npm alone.
+numpy==2.5.5
+shapely==2.2.0
+mapbox-earcut==2.1.0
+fonttools==4.69.1

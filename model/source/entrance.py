@@ -1,5 +1,6 @@
 """由老校门、门廊、七彩广场和四友图书馆组成的入校轴线。"""
 from architecture import *
+from planting import planter
 STONE='D8D3C6';PALE='EEE8D9';TRIM='AEA99C';DEEP='3D3933'
 GATE=-86
 def ironwork():
@@ -36,8 +37,9 @@ def ironwork():
     box(P(l-.088),.139,.122,1.23,.318,'44473B',a)
     for z in (.621,2.096):cyl(P(0),.072,z,.239,'9D7A4A',8)
 def forecourt():
- # The island is kept clear of the approach paths on both sides.
- c=ax(0,-100.7)
+ # The white inscription faces the gate. The bed is on its reverse,
+ # inside the campus, leaving both sides of the roundel open.
+ c=ax(0,-72.39)
  foot=LineString([loc(c,A,x) for x in [-3.945,3.945]]).buffer(1.726,quad_segs=12)
  occupy(foot,'花坛')
  for off,z,h,col in [(0,.103,.28,'AA674F'),(.073,.383,.082,'D1AE87'),(-.075,.465,.072,'553D2E')]:
@@ -51,9 +53,10 @@ def forecourt():
    if r>1.43:continue
    p=loc(c,A,x,y)
    h=.65+.235*(1-r/1.48)+R(-.04,.04)
-   egg(flat(p,h-.071),.219,.224,.184,pick(['658334','87A53D','557B41']),6,3,.146)
-   egg(flat(p,h+.052),.148,.149,.125,pick(flowers if r>1 or r<.61 else ['FFEBAA','FFB848','F6E6A1']),6,3,.174)
- feature('校门花坛',c,1.1,'景观','校门外前景花境，依据正面实拍补植洋红与金黄色花丛。岛形轮廓、宽度由照片推定。',16,46,18,2)
+   egg(flat(p,h-.071),.218,.216,.162,pick(['658334','87A53D','557B41']),6,3,.146,mat='树冠')
+   egg(flat(p,h+.036),.103,.103,.045,pick(flowers if r>1 or r<.61 else ['FFEBAA','FFB848','F6E6A1']),6,3,.174)
+   planter(p,h+.064,'桃红' if r>1 or r<.61 else '明黄',11*i+j,.913+.142*sin(3*i+j))
+ feature('校门花坛',c,1.1,'景观','白色校训牌背面，花池沿七彩广场横向展开。两侧绕行可往教学楼。',16,225,18,2)
 def gate():
  def P(x,y=0):return ax(x,GATE+y)
  def B(x,y,w,d,z,h,col):box(P(x,y),w,d,z,h,col,A,'石材' if min(w,d,h)>.23 else None)
@@ -108,13 +111,22 @@ def gate():
   B(13.25*s,-3.79,10.7,2.21,.55,.113,'CCA47D')
   B(13.25*s,-3.79,10.36,1.91,.654,.093,'823D39')
   for j in range(29):
-   egg(flat(P(13.25*s+(j-14)*.354,-4.285),.827),.28,.417,.217,pick(['C82F68','DD496E','BB4769','E03768']),6,3,.13)
+   p=P(13.25*s+(j-14)*.354,-4.285)
+   egg(flat(p,.79),.263,.396,.142,pick(['65853D','466C37','709348','688246']),6,3,.13,mat='树冠')
+   for row in [-1,1]:planter(loc(p,A,0,row*.15),.888,'桃红',j+row,1.25)
   for j in [-1,0,1]:
    inst('苏铁','09 植被','门前苏铁',P(13.25*s+j*3.3,-3.51),.71,R(-2,2),R(.91,1.13))
  ironwork()
  for i in (-1,1):
   B(2.61*i,-3.55,1.84,1.26,.15,.46,'A36C51')
-  for k in range(-2,3):egg(flat(P(2.61*i+k*.339,-3.54),.76),.28,.544,.28,'F4BA40',6,4,.15)
+  B(2.61*i,-3.55,1.882,1.291,.574,.073,'D59C72')
+  B(2.61*i,-3.55,1.775,1.213,.647,.034,'64432D')
+  for k in range(-2,3):
+   center=P(2.61*i+k*.339,-3.54)
+   egg(flat(center,.713),.249,.532,.132,'668339',6,4,.15,mat='树冠')
+   for n in [-1,0,1]:
+    if n>=0 and abs(k)<2:continue
+    planter(loc(center,A,0,n*.385),.779,'明黄',k*1.618+n,1.174)
   # A pair of narrow planters flanking the central opening, clear of the gate arc.
   pot=P(2.61*i,-3.305)
   cyl(pot,.277,.597,.51,'823E2D',12,.353)
@@ -123,8 +135,13 @@ def gate():
   cyl(pot,.053,1.16,.78,'584631',8)
   for j in range(9):
    p=loc(pot,j*2.4,.236)
-   egg(flat(p,1.547+.154*(j%3)),.271,.255,.32,['508346','537139','75935A'][j%3],7,5)
+   egg(flat(p,1.547+.154*(j%3)),.271,.255,.32,['508346','537139','75935A'][j%3],7,5,mat='树冠')
+   if j%3!=2:inst('庭院灌丛','09 植被','庭院灌丛',p,1.383+.184*(j%3),j*2.383,.723)
    egg(flat(loc(p,j*2.4,.191),1.594+.144*(j%3)),.049,.047,.051,'D94734',6,4)
+ # Narrow vertical plate visible next to the opening in the close-up.
+ B(7.27,-2.731,.525,.087,1.17,2.95,'ECE8DA')
+ sign('南海区少年科学院',P(7.27,-2.783),A,2.523,.229,'304C46',1.32,True,True)
+ sign('S',P(7.27,-2.784),A,3.895,.271,'166B52',bold=True)
  for x in [-4.58,-1.52,1.52,4.58]:
   cyl(P(x,-1),.034,5.67,.44,'73503D',6)
   egg(flat(P(x,-1),5.439),.445,.445,.361,'C23421',12,6)
@@ -135,13 +152,8 @@ def gate():
  # 屋顶旗杆与旗面
  cyl(P(0),.056,9.22,2.46,'C4C4B7',10,mat='金属')
  egg(flat(P(0),11.72),.083,.083,.084,'D0A452')
- for j in range(13):
-  def flag(t,h):return flat(P(-1.64*t,sin(t*8)*.112),11.6-h-.28*t+.062*sin(t*6))
-  t1,t2=j/13,(j+1)/13
-  quad(flag(t1,0),flag(t1,1.03),flag(t2,1.03),flag(t2,0),tint('E73929',.95+.095*sin(t1*6)))
- for x,y,r in [(-.275,11.315,.142),(-.526,11.4,.051),(-.608,11.284,.052),(-.607,11.16,.052),(-.528,11.05,.051)]:
-  pts=[(x+r*(1 if i%2==0 else .415)*sin(i*pi/5),y+r*(1 if i%2==0 else .415)*cos(i*pi/5)) for i in range(10)]
-  for t in tris(Polygon(pts)):face([flat(P(u,sin(-u/1.64*8)*.112-.019),v) for u,v in t],'FECA53')
+ from sports import red_flag
+ red_flag(P(0),A,11.6,1.624)
  feature('石门校门',P(0),9.82,'地标','北环路入口。三孔门洞、六扇可开合铁门、灯笼、花池与两翼门房。门扇纹样按实景推定。',35,45,9,0)
 def diamonds(x,y,z,size,count,step):
  for i in range(count):
@@ -213,15 +225,24 @@ def sculpture():
  # 以正面影像定形的银色飘带与上方圆球
  center=ax(0,-24.3)
  def P(x,y):return loc(center,A,x,y)
- cyl(center,6.55,.124,.186,'C99D7C',60)
- cyl(center,6.2,.30,.075,'B6604A',60)
- cyl(center,4.24,.354,.39,'B1A18C',56)
- cyl(center,4.34,.732,.129,'E4D3B2',56)
- disk(center,4.02,.869,'66935C',52)
- for j in range(38):
-  t=j*pi2/38
-  egg(flat(P(3.6*cos(t),3.6*sin(t)),.998),.432,.413,.429,pick(['75A148','849D41','6E8B44','90AD5B']),7,4,.2)
- cyl(center,1.83,.82,.42,'373F43',36)
+ def circle(r):return Point(center).buffer(r,quad_segs=24)
+ # The basin and its island have separate faces. Water never overlaps
+ # an opaque horizontal cap and the bronze rail is open between posts.
+ solid(circle(6.56),.168,.099,'AB6E55','石材')
+ solid(circle(6.18),.267,.042,'52827B')
+ solid(circle(6.41).difference(circle(6.03)),.267,.292,'AB8571','石材')
+ solid(circle(6.51).difference(circle(5.96)),.559,.116,'E0C9AB','石材')
+ solid(circle(1.936),.308,.932,'474C4B','大理石')
+ with group('02 入校中轴','广场雕塑 · 锦鲤池','水面'):
+  plane(circle(6.032).difference(circle(1.936)),.582,'498987')
+  occupy(circle(6.035),'水域')
+ for j in range(32):
+  t=j*pi2/32
+  p=loc(center,t,6.276)
+  cyl(p,.033,.674,.482,'978065',8,mat='金属')
+  cyl(p,.059,.673,.086,'79644B',8)
+ for h,rad in [(.826,.013),(1.13,.036)]:
+  wire([flat(loc(center,t*pi2/96,6.276),h) for t in range(97)],rad,'A48B67',7,mat='金属')
  # lower and upper outlines in the photograph
  path3=curve([(.02,0,1.14,1.62,.96),(0,0,1.77,1.29,.76),(.57,.1,2.19,.60,.58),(.797,.14,2.61,.462,.487),(.24,.26,2.5,.635,.548),(-.464,.177,2.81,.608,.496),(-.672,.049,3.47,.403,.38),(-.242,-.11,3.995,.378,.338),(.363,-.11,4.47,.48,.431),(.371,.083,5.17,.306,.245),(.227,.119,5.731,.218,.242),(-.193,.041,6.17,.269,.3),(-.64,.04,6.169,.362,.32),(-.745,.03,6.051,.186,.195)],6)
  prev=None
@@ -233,7 +254,7 @@ def sculpture():
    for j in range(16):quad(prev[j-1],prev[j],pts[j],pts[j-1],tint('A9B6BB',.94+.09*cos(j*pi/8)),'金属')
   prev=pts
  egg(flat(P(-.562,.031),6.869),.373,.371,.389,'C0C8C8',20,12,mat='金属')
- feature('广场雕塑',center,7.45,'地标','银色曲面雕塑，轮廓依图书馆正面的照片近似塑形。',19,42,13,2)
+ feature('广场雕塑',center,7.45,'地标','四友图书馆前，银色飘带与圆球立在环形锦鲤池中央。',19,42,13,2)
 def plaza():
  # 铺地模数、边带、前庭花坛
  slab(ax(0,-48),27.8,74.5,.128,'D9D4C8',A)
@@ -257,7 +278,6 @@ def plaza():
   for i in range(7):
    x=s*(19.92+i*6.43)
    inst('香樟'+str((2+i)%5),'09 植被','北环路绿带',ax(x,-99),.089,R(-pi,pi),R(.86,1.18))
-   for j in [-1,0,1]:line([ax(x+j*2.14,-95.8),ax(x+j*2.14,-90.77)],.097,.127,'FFFAF0')
  for d in (-39,-52,-65,-78):slab(ax(0,d),27.21,.213,.156,'A89E87',A)
  for r,col in [(10.2,'AB6954'),(9.9,'D6B49A'),(9.6,'AC5949'),(9.3,'D5A080'),(7.9,'B5614E'),(7.6,'C59372')]:disk(ax(0,-24.3),r,.181-r*.002,col,64)
  # 入口前方花境与镂空汉字

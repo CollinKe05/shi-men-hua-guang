@@ -4,7 +4,7 @@ Ports are specified on a real edge of a wing. The same port drives the notch
 in the parapet, the cut through existing decoration and the end of the deck.
 """
 from circulation import *
-from water import parapet
+from water import parapet,yuquan_crossing
 
 class Port:
  def __init__(self,g,side,u,width):
@@ -17,13 +17,14 @@ class Port:
  def tip(self):return self.point(-1.015)
 
 def connect(wings,trips):
+ shared_roofs=[]
  def G(name,i=0):return wings[name,i]
  def end(g,s,w=None):return Port(g,'right' if s>0 else 'left',g.mid,w or g.passwidth-.125)
  def front(g,x,w):return Port(g,'front',x,w)
  def back(g,x,w):return Port(g,'back',x,w)
  def record(title,f,points,lo,hi,kind='连廊'):
   trips.append(dict(name=title,title=title,kind=kind,level=f,start=lo,end=hi,path=[[round(u,5),round(v,5)] for u,v in points]))
- def link(a,b,levels,title,via=(),width=None,canopy=False,supports=False):
+ def link(a,b,levels,title,via=(),width=None,canopy=False,supports=False,landings=False):
   width=width or min(a.width,b.width)
   center=[a.c,*via,b.c];d=dist(a.c,b.c)
   close=d<.674
@@ -38,9 +39,18 @@ def connect(wings,trips):
    p=center[i]
    angle0=a.a if not i else b.a+pi if i==len(center)-1 else angle(center[i-1],center[i+1])
    w=a.width if i==0 else b.width if i==len(center)-1 else width
+   if landings and 0<i<len(center)-1:
+    # A skew deck can lose more than half of its usable width at a
+    # square opening. Intersect equal-offset sides at each bend.
+    before=angle(center[i-1],p);after=angle(p,center[i+1])
+    half=atan2(sin(after-before),cos(after-before))*.5
+    angle0=before+half
+    w/=cos(half)
    return [loc(p,angle0,.0,k*w/2) for k in (-1,1)]
   slices=[edge(i) for i in range(len(center))]
   shape=union_all([Polygon([*s,*t[::-1]]).convex_hull for s,t in zip(slices,slices[1:])])
+  red_cover=ca.name in ('天佑楼','文叙楼') and cb.name in ('天佑楼','文叙楼') and levels[-1]==7
+  if red_cover:shared_roofs.append(shape)
   if not close:occupy(shape,'连廊')
   for f in levels:
    a.open(f);b.open(f)
@@ -60,13 +70,24 @@ def connect(wings,trips):
     if close:
      solid(shape.convex_hull,y-.213,.213,'E5DECD','石材')
      continue
+    # Both bends and the two end seats share one slab. A convex hull of
+    # individual slices can overlap the next slice at an acute bend.
+    if landings:
+     assert abs(y-z)<.001 and shape.is_valid
+     solid(shape,y-.239,.239,'ECE7D8','石材')
+     for seat in slices[1:-1]:
+      for p in seat:
+       if f==levels[0]:cyl(p,.149,.073,y-.239-.073,ca.paint[1],10)
+       top=ca.E(f+1)-(.22 if f==levels[-1] else .239)
+       cyl(p,.128,y,top-y,ca.paint[1],10)
     for j,(lo,hi) in enumerate(zip(slices,slices[1:])):
      l,h=hs[j:j+2]
      top=[flat(lo[0],l),flat(hi[0],h),flat(hi[1],h),flat(lo[1],l)]
      thick=.46 if canopy else .239
      bottom=[(x,t,v-thick) for x,t,v in top]
      # Clip acute corner joins to the convex outline of both sockets.
-     if abs(h-l)<.001:
+     if landings:pass
+     elif abs(h-l)<.001:
       shape0=Polygon([*lo,*hi[::-1]]).convex_hull
       solid(shape0,l-thick,thick,'ECE7D8','石材')
      else:
@@ -90,7 +111,7 @@ def connect(wings,trips):
        strip(p,q,.075,l+1.074,.065,'77847D','金属')
        n=max(1,ceil(dist(p,q)/2.04))
        for k in range(n):cyl(mix(p,q,(k+.5)/n),.036,l+.893,.209,'717F78',6)
-   if supports and f==levels[0]:
+   if supports and not landings and f==levels[0]:
     if canopy:
      for j in range(4,len(center)-1,4):
       x,v=center[j]
@@ -102,7 +123,7 @@ def connect(wings,trips):
        row=k*(len(slices)-1);index=int(row)
        p=mix(slices[index][s],slices[index+1][s],row-index)
        cyl(p,.149,.073,ca.E(levels[-1])-.073,ca.paint[1],8)
-   if not canopy and f==levels[-1] and d>2.92:
+   if not canopy and not red_cover and f==levels[-1] and d>2.92:
     solid(shape,y+min(ca.H,cb.H)-.366,.239,'F2EDDF')
  # Right-angle seams around the three principal courtyards.
  def corner(n,i,sign,j,levels=None):
@@ -136,16 +157,21 @@ def connect(wings,trips):
   link(front(a,a.XY(p.c)[0],2.71),p,[2,3,4,5,6],'学生宿舍 A · 中段')
  with group('05 桥与湖岸','教学连廊 · 滴水园'):
   a,b=G('天佑楼'),G('有为楼')
+  yuquan_crossing(a)
   link(front(a,-20.53,4.16),front(b,13.65,4.16),[2,3,4,5,6],'天佑楼—有为楼',supports=True)
   link(end(b,-1),end(G('有为楼',1),1),list(range(1,7)),'有为楼 · 折角')
   g=G('天佑楼',1);h=G('文叙楼')
   # Splice the two offset teaching wings around the corner.
   p=back(a,a.halls[-1][0],2.81);q=end(g,-1,2.163)
   link(p,q,list(range(1,8)),'天佑楼 · 错层平台')
-  link(end(g,1),front(h,-17.22,3.889),list(range(2,8)),'天佑楼—文叙楼',width=3.78,supports=True)
+  start=end(g,1);finish=front(h,-17.22,3.889)
+  link(start,finish,list(range(2,8)),'天佑楼—文叙楼',
+       (start.point(2.315),finish.point(2.28)),width=2.83,supports=True,landings=True)
   j=G('科学楼',1)
   link(back(h,h.halls[0][0],3.56),back(j,j.halls[0][0],3.56),[2,3,4,5,6],'文叙楼—科学楼',
        [(137.54,-113.59),(138.9,-115.68),(137.61,-118.57),(135.83,-121.39),(136.14,-123.49)],3.29,supports=True)
+ from academic import teaching_roof
+ teaching_roof(wings,shared_roofs)
  with group('05 桥与湖岸','学生公寓 · 转角连廊'):
   a,b=G('3 号楼'),G('4 号楼')
   link(front(a,-30.85,4.06),end(b,1),[2,3,4,5],'3 号楼—4 号楼',supports=True)
@@ -171,7 +197,7 @@ def connect(wings,trips):
 
 def qiyuan_court(north,west,east):
  from shells import stair
- def L(x,y):return loc((-80.61,36.08),-.036,x,y)
+ def L(x,y):return loc((-80.61,36.08),-.036,-x,y)
  for f in west.storeys:
   e=west.E(f)
   with group('05 桥与湖岸',f'启沅楼 · {f:02d}F 连廊'):
@@ -192,8 +218,8 @@ def qiyuan_court(north,west,east):
    solid(ps,e-.31,.31,'EEEBDA','地砖')
    rail(ps,.22,e,.895,'77B4D2')
    fence(ps,e+.895,.241,'C5C7B9',2.05,.029,1)
-   east.track('东弧廊',f,[east.P(0,east.mid),L(28.15,0),L(27.48,8.9)],kind='连廊')
- with group('03 教学与行政','启沅楼 · 东侧檐廊'):
+   east.track('西弧廊',f,[east.P(0,east.mid),L(28.15,0),L(27.48,8.9)],kind='连廊')
+ with group('03 教学与行政','启沅楼 · 西侧檐廊'):
   for y in [-10.3,-6.8,-2.75,2.75,6.8,10.3]:
    cyl(L(27.32+2.93*(1-(y/10.6)**2),y),.213,.125,east.E(7)-.244,'EFE8D5',12)
   solid(ps,east.E(7)-.32,.29,'F8F4E7')

@@ -4,7 +4,8 @@ import sys, os, argparse, math, json
 from math import sin, cos
 ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'model'; TMP=ROOT/'.work'
-if 'bpy' not in sys.modules and (TMP/'bpyenv').is_dir():sys.path.insert(0,str(TMP/'bpyenv'))
+standalone='bpy' not in sys.modules
+if standalone and (TMP/'bpyenv').is_dir():sys.path.insert(0,str(TMP/'bpyenv'))
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -153,6 +154,7 @@ shots=[
 ]
 main=('天佑楼',2)
 projects={};cache={};floors_by_mesh={}
+cap=template({'box/paint':[[0,0,0,1,.15,1,0,.895,.892,.828]]},'分层预览 · 盖板')
 def build(d,sc):
  name=d['name']+' · '+str(d['level']).zfill(2)+'F'
  sc.name=name;sc.world=world;sc.unit_settings.system='METRIC'
@@ -191,6 +193,12 @@ def build(d,sc):
    col.objects.link(obj)
    obj['室内参考']=r['source'];obj['编号为示意']=r['number']
   w,depth,h=r['size']
+  # A top slab is present in the complete campus. In an isolated floor
+  # supply a removable ceiling just for the standalone camera views.
+  top=bp.objects.new(objname+' · 独立顶板',cap)
+  top.location=(x,-y,z+h+.088);top.rotation_euler.z=-a
+  top.scale=(w,depth,1);top['分层顶板']=True
+  ceiling.objects.link(top)
   for side in [-1,1]:
    for far in [-1,1]:
     dz=depth*.5*far+(2.3 if far>0 else 0)
@@ -238,7 +246,9 @@ print('Ready:',len(projects),'floors',sum(len(p[2]) for p in projects.values()),
 if args.save:
  assert len(projects)==len(data['floors'])
  bpy.context.preferences.filepaths.save_version=0
- bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'石门中学_室内分层.blend'),compress=True)
+ dest=TMP/'tests' if args.test else OUT
+ dest.mkdir(exist_ok=True,parents=True)
+ bpy.ops.wm.save_as_mainfile(filepath=str(dest/'石门中学_室内分层.blend'),compress=True)
  print('Saved interior Blender project',flush=True)
 if args.render:
  gpu=False
@@ -259,5 +269,5 @@ if args.render:
   sc.render.filepath=str(folder/(file+'.png'))
   bpy.ops.render.render(scene=sc.name,write_still=True)
   print('Rendered',file,flush=True)
-if not args.leave and 'bpyenv' in sys.path[0]:
- sys.stdout.flush();sys.stderr.flush();os._exit(0)
+if not args.leave and standalone:
+ bpy.ops.wm.read_factory_settings(use_empty=True)

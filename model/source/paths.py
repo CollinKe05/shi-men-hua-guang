@@ -3,9 +3,36 @@ from siteplan import *
 from shapely.ops import nearest_points
 from shapely import shortest_line
 
+def school_walks():
+ # Follow the arc without crossing a lane. The back of the west grandstand
+ # narrows opposite dormitory 2, then widens again by the other entrances.
+ edge=arc(tr(0,42.195),49.41,54,0,pi,at)
+ path([tr(49.41,25.766),*edge,tr(-49.41,39.5)],3.73,'CDC2AF')
+ path([tr(48.11,-52.3),tr(48.11,-14),tr(48.11,14.2),tr(47.967,20.3),tr(49.41,26.156)],2.31,'D5C7AD',2)
+ path([tr(-49.254,-55.441),tr(-49.254,-31),tr(-59.83,-30.28),tr(-60.13,-17),tr(-60.239,.238)],3.29,'C8BEAE',2)
+ path([tr(-60.239,.238),tr(-58.005,4.47),tr(-57.982,6.51),tr(-57.887,17.144),tr(-56.282,22.421),tr(-56.127,39.48),tr(-55.821,46.948)],2.118,'C8BEAE',3)
+ path([tr(-55.821,46.948),tr(-51.223,61.667),tr(-42.96,76.7),tr(-30.664,88.63),tr(-15.302,91.183),tr(0,91.732)],3.877,'C8BEAE',4)
+ for pts in [
+   [(-112.003,-180.45),tr(-60.224,-22.882),tr(-49.331,-30.372)],
+   [(-110.019,-131.89),tr(-56.184,24.194)],
+   [(-130.049,-81.134),tr(-56.982,76.619),tr(-42.831,76.926)],
+   [(-94.04,-57.998),tr(-32.473,88.852)],
+   [tr(-55.821,46.948),(-118.34,-93.6),(-128.33,-81.02)],
+   [(-44.005,-50.019),(-42.487,-57.651),(-36.707,-66.59)],
+   [tr(4.51,91.1),(-62.102,-53.376),(-61.39,-56.7)]]:
+  path(pts,3.297,'CFC5B2',2)
+ # A broad fork on both sides of the library meets at the teaching entrance.
+ path([ax(-9.741,-24.73),ax(-15.121,-21.64),ax(-21.981,-13.336),ax(-22.14,5.47),(57.1,-147.38),(60.71,-134.825),(59.84,-121.15)],5.36,'D8CEBB',3)
+ path([ax(9.33,-27.63),ax(18.41,-21.832),ax(18.18,-12.151),ax(15.62,7),(76.3,-130.346),(64.58,-129.6),(59.86,-121.26)],4.736,'D8CEBB',3)
+ path([(28.59,-128.11),(47.283,-129.319),(60.332,-127.63),(76.494,-126.21),(86.706,-124.377),(106.23,-125.037),(116.5,-129.27)],4.512,'D4CAB6',3)
+ path([(34.374,-128.517),(28.726,-119.55),(27.954,-104.86),(31.976,-99.37),(42.97,-100.237),(52.831,-101.244),(60.233,-100.44),(77.243,-98.132),(87.926,-98.621),(96.98,-96.776),(109.42,-95.621),(113.621,-101.245),(116.694,-111.625),(115.1,-120.93),(113.7,-127.7)],3.335,'D5CCB5',3)
+ path([(30.692,-123.028),(25.142,-113.683),(20.461,-101.017),(6.621,-95.938),(1.215,-87.591),(-8.91,-86.066),(-20.013,-74.737),(-36.765,-65.366)],3.736,'CFC2AA',3)
+ path([(-24.065,-70.138),(-19.728,-68.148),(-16.31,-61.61)],3.43,'D6CDB9',3)
+
 def resurface(wings,entries,trips):
  # Avoid routing coloured tiles through playing surfaces, walls and ponds.
  hard=union_all([g for n,k,g in FOOTPRINTS if k in ('建筑','附属用房','水域','运动场','球场','纪念像','构筑物','看台','花坛')])
+ school_walks()
  island=union_all([lake.buffer(.27),GROUND['highway'],hard]).buffer(.006)
  free=GROUND['outline'].difference(island)
  # Lines taken from the alumni plan and video stills. Complete the former
@@ -16,7 +43,6 @@ def resurface(wings,entries,trips):
    ([(29.7,-123.4),(36,-130.9),(56.4,-130.4),(60,-120.3)],4.12),
    ([(5.9,-96.1),(6,-115.8),(20.5,-129.2),(32.6,-129)],3.1),
    ([(39.7,-83.4),(42.6,-88.5),(43.95,-102.2),(49.85,-105.7)],2.74),
-   ([(74.02,-105.82),(72.77,-101.22)],2.57),
    ([(73.91,-81.16),(78.78,-81.58),(79.16,-77.34),(79.16,-70.42)],4.77),
    ([(73.09,-80.29),(80.25,-81.69),(100.12,-83.28),(114.71,-91.56)],2.79),
    ([(78.43,-55.73),(78.46,-58.57),(79.24,-74.58)],3.28),
@@ -100,12 +126,10 @@ def resurface(wings,entries,trips):
   plane(fill,.112,'DBD5C6','地砖')
  # Provide a lightweight, north-up map from the same cut-out paths, not an
  # independent illustration. Holes in courtyards, ponds and lawns are retained.
- def rings(geometry,epsilon=.16):
-  return [[[[round(x,2),round(z,2)] for x,z in ring.coords] for ring in [p.exterior,*p.interiors]] for p in pieces(geometry.simplify(epsilon)) if p.area>.84]
  def layer(*kinds):
-  return rings(union_all([p for _,kind,p in FOOTPRINTS if kind in kinds]))
- details=dict(outline=rings(GROUND['outline']),paths=rings(joined),roads=rings(GROUND['highway']),
+  return map_rings(union_all([p for _,kind,p in FOOTPRINTS if kind in kinds]))
+ details=dict(outline=map_rings(GROUND['outline']),paths=map_rings(joined),roads=map_rings(GROUND['highway']),
               water=layer('水域'),field=layer('运动场','球场','看台'),more=layer('纪念像','构筑物','花坛'),
-              links=[dict(f=r['level'],p=r['path'],n=r['title']) for r in trips if r['kind']=='连廊' or r['title']=='清泉旁露天梯'])
+              links=[dict(f=r['level'],p=r['path'],n=r['title']) for r in trips if r['kind'] in ('连廊','庭院桥') or r['title']=='清泉旁露天梯'])
  (OUT/'walkmap.json').write_text(json.dumps(details,ensure_ascii=False,separators=(',',':')),'utf8')
  print('Paved network',round(joined.area),'m²',len([p for p in pieces(joined) if p.area>22]),'components >22m²')

@@ -13,7 +13,7 @@ export interface WalkLocation {
 }
 function furnish(floor:Floor,sector:Sector,pbr:SurfaceMap){
  const rooms=floor.rooms.filter(r=>r.block===sector.index)
- const layer=assembleLayout({...floor,rooms},pbr,true)
+ const layer=assembleLayout({...floor,rooms},pbr)
  layer.finish()
  layer.cover.visible=true
  layer.group.name=sector.key
@@ -40,6 +40,11 @@ export class Walkthrough {
   this.max=compact?5:9
  }
  get count(){return this.active.length}
+ get obstacles(){
+  const at=this.location
+  if(!at?.room)return
+  return this.active.find(layer=>layer.level.storey===at.storey&&layer.level.rooms[0]?.wing===at.wing)?.blockers
+ }
  plan(name:string,floor:number){
   const key=name+'/'+floor
   let level=this.plans.get(key)
@@ -48,13 +53,30 @@ export class Walkthrough {
  }
  attach(nav:CampusNav){
   nav.furniture=(point,feet)=>this.blocked(point,feet)
+  nav.indoor=(point,feet)=>{
+   if(!this.group.visible)return
+   const here=this.lookup(point,feet)
+   if(here?.area!=='房间'||!here.room)return
+   return {building:here.building,room:here.room,elevation:here.level.elevation+.013}
+  }
+  nav.platform=(point,feet)=>{
+   if(!this.group.visible)return
+   for(const layer of this.active){
+    if(!layer.platforms.length)continue
+    const h=feet-layer.level.elevation
+    if(h<-.29||h>1.27)continue
+    const y=layer.surface(point)
+    if(y!==undefined)return y
+   }
+  }
  }
  blocked(p:Point,feet:number){
   if(!this.group.visible)return false
   for(const layer of this.active){
-   if(Math.abs(layer.level.elevation+.013-feet)>.292)continue
+   const h=feet-layer.level.elevation-.013
+   if(h<-.292||h>(layer.platforms.length?1.27:.292))continue
    const w=layer.level.rooms[0]?.wing
-   if(w&&wingDistance(p,w)<.26&&layer.blocked(p,.214))return true
+   if(w&&wingDistance(p,w)<.26&&layer.blocked(p,.214,feet))return true
   }
   return false
  }

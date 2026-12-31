@@ -133,6 +133,18 @@ def tube(p,q,r,c,n=8,r2=None,mat=None,cap=True):
    ar.append((b[0]+ax*cs+vx*sn,b[1]+ay*cs+vy*sn,b[2]+vz*sn))
   return ar
  lo,hi=circ(p,r),circ(q,r if r2==None else r2)
+ if n>=5:
+  # One ring per end, with a common normal around each cylindrical shaft.
+  # End caps keep their own flat normals. Sharing also cuts transfer cost.
+  vs,cols,ids=GROUPS[STATE[0],STATE[1]][mat or STATE[2]]
+  start=len(vs)
+  vs.extend(lo+hi);cols.extend([rgb(c)]*(2*n))
+  for i in range(n):
+   a=start+(i-1)%n;b=start+i
+   ids.extend((a,b+n,b,a,a+n,b+n))
+   if cap and i>1:
+    face((hi[0],hi[i-1],hi[i]),c,mat);face((lo[0],lo[i],lo[i-1]),c,mat)
+  return
  for i in range(n):
   quad(lo[i-1],lo[i],hi[i],hi[i-1],c,mat)
   if cap and i>1:
@@ -220,6 +232,7 @@ def sign(txt,c,a,z,size,col='272D32',spacing=1.3,vertical=False,bold=False,mat=N
    face(pts[::-1],col,mat)
 # Repeated trees use shared meshes, not copies.
 INST=[]
+SWIM={}
 def inst(prototype,layer,name,p,z=0,a=0,s=1):
  INST.append((prototype,layer,name,p,z,a,(s,s,s) if isinstance(s,(int,float)) else s))
 FEATURES=[];FOOTPRINTS=[];SKIP=[];PATHS=[];HINGES=[];WINGS=[]
@@ -252,7 +265,7 @@ def saveglb():
  def materialid(name):
   if name in indices:return indices[name]
   indices[name]=len(materials)
-  rough,metal={'玻璃':(.19,.26),'水面':(.103,.316),'金属':(.38,.42),'植被':(.92,0),'铺装':(.94,0),'光伏':(.29,.23),
+  rough,metal={'街墙':(.917,.019),'羽毛':(.817,.029),'鱼鳞':(.368,.051),'玻璃':(.19,.26),'水面':(.103,.316),'金属':(.38,.42),'植被':(.92,0),'铺装':(.94,0),'光伏':(.29,.23),
                '铜像':(.417,.57),'鎏金':(.31,.54),'铸铁':(.43,.61),'大理石':(.44,0),'木材':(.81,0)}.get(name,(.98 if name in SURFACES else .76,0))
   pbr=dict(roughnessFactor=rough,metallicFactor=metal)
   mat=dict(name=name,doubleSided=True,pbrMetallicRoughness=pbr)
@@ -262,7 +275,10 @@ def saveglb():
   if name=='透光窗':
    mat.update(emissiveFactor=[.46,.52,.53])
    pbr.update(roughnessFactor=.19,metallicFactor=.095)
-  if name=='水面':mat['normalTexture']=dict(index=imageid('water-normal'),scale=.117)
+  if name=='水面':
+   mat['alphaMode']='BLEND'
+   pbr.update(baseColorFactor=[1,1,1,.68])
+   mat['normalTexture']=dict(index=imageid('water-normal'),scale=.117)
   if name in ('枝叶','树冠'):
    pbr['baseColorTexture']=dict(index=imageid('leaf-spray' if name=='枝叶' else 'canopy'))
    pbr['roughnessFactor']=.889
@@ -277,7 +293,12 @@ def saveglb():
   return len(materials)-1
  def accessor(ar,atype,comp,norm=False,bounds=False):
   while len(data)%4:data.append(0)
+  # Signed normalized normals and tangents keep the editable GLB compact.
+  # A VEC3 of shorts still needs a four-byte-aligned vertex stride.
+  padded=atype=='VEC3' and comp==5122
+  if padded:ar=np.column_stack([ar,np.zeros(len(ar),dtype='i2')])
   raw=ar.tobytes();views.append(dict(buffer=0,byteOffset=len(data),byteLength=len(raw),target=34963 if atype=='SCALAR' else 34962));data.extend(raw)
+  if padded:views[-1]['byteStride']=8
   d=dict(bufferView=len(views)-1,componentType=comp,count=len(ar),type=atype)
   if bounds:d.update(min=ar.min(0).tolist(),max=ar.max(0).tolist())
   if norm:d['normalized']=True
@@ -301,7 +322,7 @@ def saveglb():
   length=np.linalg.norm(n,axis=1,keepdims=True)
   n/=np.maximum(length,1e-18)
   n[length.ravel()<1e-18]=(0,1,0)
-  if mat in ('铜像','树冠'):
+  if mat in ('铜像','树冠','鱼鳞','羽毛'):
    # Smooth coincident sculpt patches without rounding cut edges of the plinth.
    _,slot=np.unique(v.view('V12').ravel(),return_inverse=True)
    sn=np.zeros_like(v)
@@ -321,7 +342,7 @@ def saveglb():
   _,u,inv=np.unique(k.view('V28').ravel(),return_index=True,return_inverse=True)
   v=v[u];n=n[u];cl=cl[u];f=inv.ravel()[f.ravel()]
   is16=len(v)<=65535
-  attrs=dict(POSITION=accessor(v,'VEC3',5126,bounds=True),NORMAL=accessor(n,'VEC3',5126),COLOR_0=accessor(cl,'VEC4',5121,True))
+  attrs=dict(POSITION=accessor(v,'VEC3',5126,bounds=True),NORMAL=accessor(np.rint(n*32767).astype('<i2'),'VEC3',5122,True),COLOR_0=accessor(cl,'VEC4',5121,True))
   if mat=='枝叶':
    uv=np.array([[0,1],[1,1],[1,0],[0,0]],np.float32)[used[u]%4]
    attrs['TEXCOORD_0']=accessor(uv,'VEC2',5126)
@@ -337,7 +358,7 @@ def saveglb():
    bitan=np.cross(tan,n)
    uv=np.stack([(tan*v).sum(axis=1),(bitan*v).sum(axis=1)],axis=1)/(11.25 if mat=='水面' else SURFACES[mat][1])
    attrs['TEXCOORD_0']=accessor(uv.astype('f4'),'VEC2',5126)
-   attrs['TANGENT']=accessor(np.column_stack([tan,-np.ones(len(tan),'f4')]),'VEC4',5126)
+   attrs['TANGENT']=accessor(np.rint(np.column_stack([tan,-np.ones(len(tan),'f4')])*32767).astype('<i2'),'VEC4',5122,True)
   return dict(attributes=attrs,indices=accessor(f.astype('uint16' if is16 else 'uint32'),'SCALAR',5123 if is16 else 5125),material=materialid(mat))
  prototypes={}
  for (layer,name),mats in GROUPS.items():
@@ -351,10 +372,13 @@ def saveglb():
   else:attach(layer,dict(name=name,mesh=len(meshes)))
   meshes.append(dict(name=name,primitives=ps))
  for proto,layer,name,p,z,a,s in INST:
-  attach(layer,dict(name=name,mesh=prototypes[proto],translation=[p[0],z,p[1]],rotation=[0,-sin(a*.5),0,cos(a*.5)],scale=list(s)))
+  # Instances use the same east, south, height axes as authored vertices.
+  # glTF is Y-up, including the nonuniform scale on foliage and rocks.
+  attach(layer,dict(name=name,mesh=prototypes[proto],translation=[p[0],z,p[1]],rotation=[0,-sin(a*.5),0,cos(a*.5)],scale=[s[0],s[2],s[1]]))
+  if name in SWIM:nodes[-1]['extras']=dict(swim=SWIM[name])
  while len(data)%4:data.append(0)
  gltf=dict(asset=dict(version='2.0',generator='Huangqi Campus / parametric reconstruction',copyright='Map data © OpenStreetMap contributors, ODbL 1.0'),scene=0,scenes=[{'name':'石门中学 · 黄岐本部','nodes':sceneroot}],nodes=nodes,meshes=meshes,materials=materials,accessors=access,bufferViews=views,buffers=[dict(byteLength=len(data))],extras=dict(originWGS84=[113.17904,23.12396],unit='meter',version='2024 alumni guide, visual reconstruction',features=FEATURES))
- gltf.update(images=images,textures=textures)
+ gltf.update(images=images,textures=textures,extensionsUsed=['KHR_mesh_quantization'],extensionsRequired=['KHR_mesh_quantization'])
  gltf['extras'].update(hinges=HINGES,textureSource='Poly Haven, CC0',version='2.0 · 2024 导览图 / 2021–2026 影像复核')
  js=json.dumps(gltf,ensure_ascii=False,separators=(',',':')).encode()
  js+=b' '*(-len(js)%4)

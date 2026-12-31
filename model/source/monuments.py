@@ -157,50 +157,57 @@ def confucius():
  feature('孔子像',p,4.13,'人像','校友日导览图标于文叙楼一侧。采用拱手、长髯、宽袖的传统立像，姿态、材质与碑座为推定。',8.9,324,8,1)
 
 def rest():
+ # Entrance canopy at left in the final axial shot, 2026 film at 05:06.
+ # Only the terracotta hips and pale posts are clear. Infer the dimensions
+ # and open seats below from the adjacent walk. Separate from 魁星亭.
  c=ax(23.1,-17.8);a=A+.05
- def V(i,r):return loc(c,a+pi/6+i*pi/3,r)
- def ring6(r):return [V(i,r) for i in range(6)]
- occupy(Polygon(ring6(3.12)),'凉亭')
- solid(ring6(3.17),.05,.066,'908D7C','石材')
- for r,z,h,col in [(3.19,.115,.134,'9C9683'),(3.03,.249,.14,'D6CAB4'),(2.886,.389,.081,'F4E2C6')]:
-  solid(ring6(r),z,h,col,'石材')
- for i in range(6):
-  p=V(i,2.53);q=V(i+1,2.53)
-  for r,z,h,col in [(.218,.47,.238,'838179'),(.189,.708,.115,'B2A797'),(.136,.823,2.367,'964435'),(.188,3.19,.154,'B45137')]:
-   cyl(p,r,z,h,col,14)
-  strip(p,q,.191,3.145,.258,'703F30','木材')
-  strip(p,q,.214,3.396,.073,'AD7847')
-  for j in (.15,.85):
-   z=mix(p,q,j);near=p if j<.5 else q
-   tube(flat(near,2.77),flat(z,3.167),.073,'9D5538',7)
-  if i in (1,4):continue
-  u=V(i,2.306);v=V(i+1,2.306)
-  for j in [.185,.815]:
-   cyl(mix(u,v,j),.101,.47,.392,'9C846D')
-   cyl(mix(p,q,j),.053,.89,.496,'643927')
-  for j in [-.138,0,.138]:
-   x,y=[loc(t,angle(u,v),0,j) for t in [u,v]]
-   strip(mix(x,y,.079),mix(x,y,.921),.13,.86,.095,'A95932','木材')
-  strip(p,q,.115,1.36,.095,'7A4229','木材')
-  for j in range(1,9):strip(mix(p,q,j/10),mix(u,v,j/10),.057,.97,.353,'965132','木材')
- # Delicate ceramic ribs follow curved eaves; underside rafters remain visible from inside.
- for i in range(6):
-  def roof(t,s,z=0):
-   r=3.624*(1-s)+.105
-   return flat(mix(V(i,r),V(i+1,r),t),3.518+1.713*s**1.83+.412*(1-s)**3*(2*t-1)**4+z)
-  for j in range(18):
-   t=j/18;u=(j+1)/18
-   for k in range(6):
-    x=k/6;y=(k+1)/6
-    quad(roof(t,x),roof(u,x),roof(u,y),roof(t,y),pick(['41625C','466761','52736C']))
-    if not k:quad(roof(t,0),roof(t,0,-.13),roof(u,0,-.13),roof(u,0),'845237')
-   if j%3==0:wire([roof(t,s,-.081) for s in np.linspace(.0,1,6)],.054,'96603F')
-   wire([roof(t,s,.008) for s in np.linspace(.0,.84,6)],.026,'78948A',5)
-  wire([flat(V(i,3.888),4.213)]+[roof(0,s,.079) for s in np.linspace(0,1,9)],.085,'58756C')
- cyl(c,.225,5.207,.128,'5E786A',12)
- egg(flat(c,5.461),.149,.149,.152,'AB8949',12,7,mat='金属')
- cyl(c,.086,5.57,.266,'976942',8,.015)
- feature('科学楼前凉亭',c,5.83,'景观','科学楼入口旁的开放休憩亭，与湖畔魁星亭分列。六柱、对穿入口、靠背长凳和青瓦攒尖顶为示意。',13,242,15,1)
+ def L(x,y):return loc(c,a,x,y)
+ def V(x,y,h):return flat(L(x,y),h)
+ occupy(block(c,6.18,5.05,a),'凉亭')
+ for w,d,z,h,col in [(6.29,5.28,.051,.137,'958675'),(5.99,4.98,.188,.105,'E5D4BA')]:
+  box(c,w,d,z,h,col,a,'石材')
+ slab(c,5.63,4.66,.298,'E4DBCB',a,'地砖')
+ for s in (-1,1):
+  for t in (-1,1):
+   p=L(2.475*s,1.976*t)
+   for d,z,h,col in [(.462,.293,.158,'9B9185'),(.379,.451,.194,'B7A993'),(.306,.645,2.423,'F2E6D2'),(.376,3.068,.142,'D0B99B'),(.469,3.21,.178,'ECD7BC')]:
+    box(p,d,d,z,h,col,a,'石材' if z<.6 else '灰泥')
+   # Short braces under the overhanging purlins.
+   for dx,dy in [(0,-t),(-s,0)]:
+    tube(V(s*2.475,t*1.976,2.79),V(s*2.475+dx*.617,t*1.976+dy*.617,3.34),.057,'79402D',8)
+  for x,y,w,d in [(2.475*s,0,.231,4.874),(0,1.976*s,5.941,.219)]:
+   box(L(x,y),w,d,3.311,.213,'7F452C',a,'木材')
+  # Granite benches on the sides, continuous central entrance and exit.
+  for t in (-1,1):box(L(2.312*s,t*1.176),.433,.242,.293,.346,'A59C8D',a,'石材')
+  box(L(2.312*s,0),.582,3.31,.639,.127,'C9C2B2',a,'石材')
+  for t in (-1,0,1):box(L(2.569*s,t*1.456),.069,.074,.766,.419,'855838',a)
+  box(L(2.57*s,0),.112,3.2,1.181,.093,'885234',a,'木材')
+ for j in range(-5,6):box(L(j*.456,0),.091,5.366,3.503,.086,'9A5C38',a,'木材')
+ # Four sloping surfaces terminate at a short ridge. Clay rolls follow
+ # the pitch all the way to both hip caps, with a darker soffit.
+ eaves=corners(c,7.012,5.831,a)
+ for p,q in zip(eaves,eaves[1:]+eaves[:1]):
+  def ridge(p):
+   u,v=rot(delta(c,p),-a)
+   return L(copysign(.591,u),0)
+  rp,rq=ridge(p),ridge(q)
+  def slope(t,k,h=0):
+   xy=mix(mix(p,q,t),mix(rp,rq,t),k)
+   return flat(xy,3.637+1.132*k+.113*k*k+h)
+  n=round(dist(p,q)/.202)
+  for j in range(n):
+   u,v=j/n,(j+1)/n
+   color=['B65030','BA4B2C','B44D2E','C35930'][(j*3)%4]
+   for k in range(3):
+    s,r=k/3,(k+1)/3
+    quad(slope(u,s),slope(v,s),slope(v,r),slope(u,r),color)
+   quad(slope(u,0,-.116),slope(u,0),slope(v,0),slope(v,0,-.116),'904328')
+   wire([slope(u,k,.022) for k in [0,.45,.93]],.033,'D47044',6)
+   tube(slope(u,0,.015),slope(u,.035,.015),.053,'9C4021',8)
+  quad(slope(0,0,-.117),slope(0,1,-.117),slope(1,1,-.117),slope(1,0,-.117),'75442F')
+  wire([slope(0,k,.056) for k in (0,.5,1)],.079,'D17042',8)
+ tube(V(-.702,0,4.916),V(.702,0,4.916),.098,'B34B2B',10)
+ feature('科学楼前凉亭',c,5.014,'景观','科学楼旁林荫里的开放休憩亭。参考招生片局部露出的红色坡屋面与浅色柱子，座凳、柱距和背面按场地推定。',15,242,12,1)
 
 def monuments():
  layer='02 入校中轴'

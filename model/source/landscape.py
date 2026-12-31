@@ -1,5 +1,6 @@
 """预制树种、成排行道树、避让建筑与球场的绿化、校园小品。"""
 from siteplan import *
+from planting import cultivars,kapok,planter
 _leaf_rng=random.Random(1932)
 def foliage(p,rx,ry,rz,col,n,m,jit):
  # A low-overdraw interior and individual outward sprays share the same hull.
@@ -39,7 +40,11 @@ def canopy(j,col,flower=False):
      tube((x,y,h),(px,py,zz),.087,wood,5,.025)
      for m in range(7):
       p=loc((px,py),m*2.399,R(.24,.86))
-      egg(flat(p,zz+R(-.5,.32)),R(.201,.377),R(.24,.49),R(.21,.391),pick(['BC4134','D4533A','DB5937','D86C42','96A03E']),6,3,.247)
+      tip=flat(p,zz+R(-.5,.32))
+      size=R(.201,.377)*R(.24,.49)+R(.21,.391)
+      col=pick(['BC4134','D4533A','DB5937','D86C42','AB5139'])
+      egg(tip,.177*size,.17*size,.162*size,col,6,3,.247)
+      kapok((px,py,zz),tip,col,wood)
    else:
     scale=R(.39,.62)*r
     tone=tvar(col,.145)
@@ -55,7 +60,10 @@ def canopy(j,col,flower=False):
     t=j*2.39;u=loc((.05,.02),t,R(.46,2.61));z=height*R(.99,1.31)
     tube((.09,-.04,height*.93),flat(u,z),.09,wood,5,.021)
     for k in range(7):
-     egg(flat(loc(u,k*2.396,R(.02,.81)),z+R(-.36,.422)),.324,.312,.298,pick(['DB5937','BF4035','D57248','D4503A']),6,3,.24)
+     tip=flat(loc(u,k*2.396,R(.02,.81)),z+R(-.36,.422))
+     col=pick(['DB5937','BF4035','D57248','D4503A'])
+     egg(tip,.078,.082,.051,col,6,3,.24)
+     kapok(flat(u,z),tip,col,wood)
 def palm(short=False):
  with group('预制','苏铁' if short else '棕榈','植被'):
   h=1.36 if short else 9
@@ -108,41 +116,46 @@ def road_details():
     p=ax(10.71*s,-14.57-i*12.73)
     inst('园灯','08 小品','广场园灯',p,.14,A)
    for i in range(4):inst('木长凳','08 小品','广场长凳',ax(11.7*s,-34.87-i*11.11),.14,A+pi/2*s)
-   for i in range(5):inst('园灯','08 小品','主场园灯',tr(47.8*s,-49+22.78*i),.12,at)
+   for i in range(5):
+    y=-49+22.78*i
+    if s<0 and -6<y<20:continue
+    if s>0 and 12<y<27:continue
+    inst('园灯','08 小品','主场园灯',tr(47.554*s,y),.12,at)
  for name,ps,w in roads:
   g=LineString(ps)
   for k,m in enumerate(np.arange(8.45,g.length,24.1)):
    p=g.interpolate(m).coords[0];q=g.interpolate(m+1).coords[0];a=angle(p,q)
    if k%2==1:a+=pi
    pt=loc(p,a,0,-w/2-.85)
-   if abs(pt[0]+72)<6 or dist(pt,ax(0,-120))<13.5:continue
+   if (abs(pt[1]-90.6)<11 and (abs(pt[0]-HONGHU_X)<15)) or abs(pt[0]+72)<6 or dist(pt,ax(0,-120))<13.5:continue
    inst('路灯','08 小品','环道路灯',pt,.089,a)
  for a,b in [((-150,-36),(-41,-25)),((-43,10),(-45,60)),((-106,69),(-59,65)),((129,38),(133,70)),((6,8),(2,53)),((9,-96),(29,-124)),((129,-87),(143,-84)),((-143,-3),(-121,-1))]:
-  for p in along(a,b,ceil(dist(a,b)/15)):inst('园灯','08 小品','步道园灯',p,.12,angle(a,b))
+  for p in along(a,b,ceil(dist(a,b)/15)):
+   # The middle fixture used to stand in front of the four plaza characters.
+   if dist(p,(19,-110))<1.5:continue
+   inst('园灯','08 小品','步道园灯',p,.12,angle(a,b))
  # 校园南门与围墙，步道留口
  with group('08 小品','校界围栏与南门'):
+  gaps=union_all([rect(-129.7,76,-98.73,82),rect(-125.2,97,-100.6,104),rect(38,76,134.812,82)])
   for poly in [main,south,west]:
    ps=list(poly.buffer(-.7,join_style=2).exterior.coords)
    for p,q in zip(ps,ps[1:]):
     if (p[1]+q[1])*.5<-112 and (p[0]+q[0])*.5>72:continue
-    n=ceil(dist(p,q)/4.75)
-    for j in range(n):
-     u,v=mix(p,q,j/n),mix(p,q,(j+1)/n)
-     if min([dist(mix(u,v),c) for c in [(-114,80),(-158,100),(-162,90),(-43,78),(-72,79),(-73,100),(-171,-47),(-148,-43),(38,78)]])<6:continue
-     strip(u,v,.284,.075,.523,'B8AE9D')
-     box(u,.436,.435,.063,1.987,'DDCFB3',angle(p,q))
-     box(u,.507,.521,1.973,.15,'EEDFC2',angle(p,q))
-     for z in [.87,1.771]:strip(u,v,.075,z,.083,'607168')
-     for m in range(7):panel(mix(u,v,(m+.5)/7),angle(u,v),.061,.595,1.206,'596965')
-  for s in [-1,1]:
-   box((-114+s*5.15,77.39),1.131,1.618,.11,3.59,'EADAC0')
-   box((-114+s*5.15,77.39),1.36,1.85,3.696,.186,'768F92')
-   box((-158+s*5.15,100.57),1.131,1.618,.11,3.09,'EADAC0')
-  for x,y,z in [(-123.16,76.215,0),(-150.17,102.04,pi)]:
-   box((x,y),5.83,4.07,.14,3.332,'EEE2C4',z)
-   panel(loc((x,y),z,0,2.06),pi+z,4.98,1.21,1.643,'4B7074')
-   box((x,y),6.884,5.12,3.36,.363,'788E91',z)
-  feature('南门',(-114.2,78),3.9,'地标','洪湖路北侧，启沅楼西南的校园出口。',62,193,24,2)
+    cut=LineString([p,q]).difference(gaps)
+    for segment in getattr(cut,'geoms',[cut]):
+     if segment.length<.02:continue
+     p,q=segment.coords[0],segment.coords[-1]
+     n=ceil(dist(p,q)/4.75)
+     for j in range(n):
+      u,v=mix(p,q,j/n),mix(p,q,(j+1)/n)
+      if min([dist(mix(u,v),c) for c in [(-114,80),(-43,78),(-72,79),(-73,100),(-171,-47),(-148,-43),(38,78)]])<6:continue
+      strip(u,v,.284,.075,.523,'B8AE9D')
+      box(u,.436,.435,.063,1.987,'DDCFB3',angle(p,q))
+      box(u,.507,.521,1.973,.15,'EEDFC2',angle(p,q))
+      for z in [.87,1.771]:strip(u,v,.075,z,.083,'607168')
+      for m in range(7):panel(mix(u,v,(m+.5)/7),angle(u,v),.061,.595,1.206,'596965')
+  from south_gate import both_gates
+  both_gates()
 def plaza_art():
  # 知行广场“最美石门”立体字装置
  c=(10.62,-109.36);a=1.365
@@ -162,9 +175,11 @@ def plaza_art():
   sign(txt[1],L(x-1.12,-.836),a,1.593,1.881,'DF8D22',bold=True)
  feature('知行广场',c,4.761,'景观','田径场东侧的「最美石门」装置。',35,78,16,2)
 def stones():
- c=(107.38,-128.97);a=-.218
+ # To the side of the teaching entrance, leaving its steps unobstructed.
+ a=angle((33.92,-115.29),(82.49,-105.52))
+ c=loc((58.205,-110.405),a,-13.29,-11.34)
  def L(x,y):return loc(c,a,x,y)
- occupy(block(c,8.65,3.156,a))
+ occupy(block(c,8.69,3.17,a),'构筑物')
  box(c,8.69,3.17,.136,.26,'B4A38D',a)
  slab(c,8.43,3.07,.401,'7DA259',a)
  # 校训石的前端用多边形切出平整的题字面
@@ -180,13 +195,11 @@ def stones():
   egg(flat(L(3.006,(j-2)*.327),.88+.23*(j%3)),.842,.681,1.037,'A3624B',6,4,.138)
  sign('校 训',L(1.427,-.781),a,2.407,.497,'F2E3BC',1.091,bold=True)
  for j,t in enumerate(['任重道远','毋忘奋斗']):sign(t,L(-.225,-.779),a,1.762-.632*j,.446,'F3E3C0',1.37,bold=True)
- # 启沅楼旁的赭色景石
- p=(-48.66,24.309)
- cyl(p,2.25,.146,.297,'D3BE97',16)
- cyl(p,2.101,.441,.126,'8DA35B',16)
- egg(flat(p,1.556),1.238,2.046,1.172,'C58756',9,4,.159)
- egg(flat(add(p,(0,-.233)),2.124),.903,1.496,1.241,'CD9154',7,4,.135)
- occupy(Point(p).buffer(2.28))
+ for i in range(22):
+  p=L(-3.84+.362*i,-1.155)
+  egg(flat(p,.536),.196,.159,.159,'697736',7,3,.183,mat='树冠')
+  planter(p,.682,'桃红',i,.824)
+ feature('校训石',c,2.884,'景观','天佑楼教学楼正门旁的赭红色景石，刻有「任重道远，毋忘奋斗」。',14,12,13,1)
 def greenery():
  # 保留建筑边界余量；主树与灌丛都不种入路面
  # 给球场边线、南区篮架、庭院和主桥两端留出净空
@@ -224,7 +237,7 @@ def greenery():
  for s in [-1,1]:
   for j in range(12):
    p=ax(s*(13.41+j*6.83),-105.72)
-   if p[1]>-284 and p[0]<216 and not obstacles.contains(Point(p)):plant(p,R(.827,1.09),force=True)
+   if (j==0 or j>=7) and p[1]>-284 and p[0]<216 and not obstacles.contains(Point(p)):plant(p,R(.827,1.09),force=True)
  for _ in range(16600):
   p=(R(-214.41,224.88),R(-287.91,295.36))
   if not bigger.contains(Point(p)):continue
@@ -252,7 +265,29 @@ def extras():
 def trim_canopies():
  # Match each tree's actual horizontal hull, instead of testing a single trunk point.
  from shapely import MultiPoint
- hard=union_all([g for n,t,g in FOOTPRINTS if t in ['建筑','附属用房','连廊','凉亭','构筑物','纪念像']]+[
+ # Some internal wings (glass lobbies, gatehouses, annexes) are defined
+ # by the floor schedule as well as, or instead of, the outer footprint.
+ interiors=[block(w['center'],w['width'],w['depth'],w['angle']) for w in WINGS]
+ # Keep bushes off the apron and leave a clear view of the full sculpture
+ # from the approach, including its name on the front of the plinth.
+ views=[]
+ for monument in FEATURES:
+  if monument['category']!='人像':continue
+  x,h,y=monument['position']
+  a=radians(monument['bearing'])
+  end=loc((x,y),a,0,-monument['distance']*1.42)
+  views.append(geoline([(x,y),end],3.53 if h>3 else 2.59,rounded=True))
+ views.append(geoline([(176.43,-72.08),(190.67,-64.76)],4.07,rounded=True))
+ views.append(geoline([ax(27,-50),ax(3,-51)],6.73,rounded=True))
+ views.append(geoline([ax(-25,-61),ax(-8,-61)],5.16,rounded=True))
+ views.append(geoline([ax(23.1,-17.8),ax(14,-12)],5.63,rounded=True))
+ views.append(geoline([(47.4,-124.1),(49.4,-137.3)],6.14,rounded=True))
+ views.extend([block((-114.067,66.369),12.131,38.595),block((-114.8,79.387),30.876,8.393),
+   block((HONGHU_X,100.828),23.6,9.11),block((HONGHU_X,115.167),9.578,27.345),block((-114.126,38.374),13.941,23.58)])
+ views.extend([block((-20.467,-68.52),11.327,4.67,.29),block((-63.11,-45.15),3.47,22.544,.177),
+               block((85.3,80.36),93.46,3.07),block(tr(51.3,20.15),9.7,15.8,at)])
+ views.append(Polygon([(138.72,-96.627),(147.657,-103.9),(150.32,-92.624)]).buffer(4.46))
+ hard=union_all(interiors+views+[g for n,t,g in FOOTPRINTS if t in ['建筑','附属用房','连廊','凉亭','构筑物','纪念像']]+[
    geoline([(76,-63),(102,-4.3),(104,35)],8.5),geoline([(102,-15),(118,-10.5),(136,-19)],12.8),
    geoline([(-72.5,56),(-73.1,117)],5.33),geoline([(-142.19,-52.14),(-143,-39),(-181,-47)],5.36)])
  hard=hard.buffer(.32,quad_segs=2)
@@ -263,7 +298,7 @@ def trim_canopies():
    hulls[name]=MultiPoint([(p[0],p[1]) for rows in mats.values() for p in rows[0]]).convex_hull
  kept=[];pruned=0
  for proto,layer,name,p,z,a,s in INST:
-  if layer!='09 植被':kept.append((proto,layer,name,p,z,a,s));continue
+  if layer!='09 植被' or name=='滴水园中心树' or proto.startswith(('庭院','花床')):kept.append((proto,layer,name,p,z,a,s));continue
   u,v=direction(a)
   def canopy(k):
    return affinity.affine_transform(hulls[proto],[u*s[0]*k,-v*s[1]*k,v*s[0]*k,u*s[1]*k,*p])
@@ -277,8 +312,11 @@ def trim_canopies():
  print('Constrained crowns',pruned,'removed',len(INST)-len(kept))
  INST[:]=kept
 def landscape():
+ cultivars()
  for j,col in enumerate(['518448','51813E','769B4A','427451','50865A']):canopy(j,col)
  canopy(0,'9A803F',True);palm();palm(True);props()
  with group('08 小品','知行广场 · 最美石门'):plaza_art()
  with group('08 小品','校训石与景石'):stones()
+ from gardens import rainwalk,english_corner
+ rainwalk();english_corner()
  extras();road_details()

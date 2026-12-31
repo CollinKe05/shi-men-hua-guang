@@ -28,7 +28,10 @@ if(prev.signature===signature && (await stat(join(root,prev.file)).catch(()=>nul
  // Keep colour bytes exact. Quantize per mesh instead of over the full campus.
  const before=doc.getRoot().listNodes().map(n=>n.getName()).filter(n=>n.startsWith('铁门'))
  // UV coordinates span many wall and paving tiles. Keep their metre scale.
- await doc.transform(dedup(),reorder({encoder:MeshoptEncoder,target:'size'}),quantize({
+ // Several materials deliberately share a PBR colour but serve different
+ // roles (e.g. petals vs. masonry). The runtime uses these names for LOD
+ // and walkable surfaces, so material equality alone is insufficient.
+ await doc.transform(dedup({keepUniqueNames:true}),reorder({encoder:MeshoptEncoder,target:'size'}),quantize({
    pattern:/^(POSITION|NORMAL|TANGENT|COLOR_0)$/,quantizePosition:16,quantizeNormal:12,
    quantizeColor:8,quantizationVolume:'mesh'
  }))
@@ -45,6 +48,8 @@ if(prev.signature===signature && (await stat(join(root,prev.file)).catch(()=>nul
  for(const mesh of meshes)for(const part of mesh.listPrimitives()){
    if(!part.getAttribute('POSITION') || !part.getIndices() || !part.getMaterial())throw new Error(mesh.getName()+' 缺少索引或材质')
  }
+ const materials=new Set(proof.getRoot().listMaterials().map(m=>m.getName()))
+ for(const name of ['水面','花瓣','树冠','枝叶','街墙','鱼鳞','羽毛','廊窗','外窗'])if(!materials.has(name))throw new Error('压缩后材质丢失 '+name)
  const file='campus-'+hash(out)+'.bin'
  const entry={file,bytes:out.length,signature,triangles:meshes.flatMap(m=>m.listPrimitives()).reduce((s,p)=>s+p.getIndices().getCount()/3,0)}
  await writeFile(join(root,file),out)

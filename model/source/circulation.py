@@ -140,7 +140,7 @@ class Wing:
 
 def construct(result):
  from walklinks import connect
- from shells import shell,carve,exterior_steps
+ from shells import shell,prepare_cuts,carve,exterior_steps
  from paths import resurface
  data=result['buildings']
  wings={}
@@ -161,7 +161,7 @@ def construct(result):
  connect(wings,trips)
  for title in ('中北路天桥','洪湖路天桥'):result['selection'][title]=title
  for g in wings.values():exterior_steps(g,entries)
- carve(wings)
+ prepare_cuts(wings)
  (TEMP/'structural.json').write_text(json.dumps(result,ensure_ascii=False),'utf8')
  subprocess.run(['node','tools/envelope.mjs'],cwd=ROOT,check=True)
  floors=json.loads((TEMP/'partitions.json').read_text('utf8'))
@@ -172,6 +172,9 @@ def construct(result):
    with group('10 楼层与通道',mesh):
     shell(g,floors[g.name],f)
   trips.extend(g.trips);labels.extend(g.labels)
+ # Deep openings are registered by room_shell. Only now trim the original
+ # exterior meshes, leaving the physical partitions and reveals intact.
+ carve(wings)
  for layer,mesh in GROUPS:
   if layer.startswith('05') and mesh.endswith('F 连廊'):
    result['selection'][mesh]=mesh.split(' · ')[0]
