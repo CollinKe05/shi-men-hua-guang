@@ -123,6 +123,64 @@ test('周边每栋住宅独立，与相邻住宅及停放车辆的占地不相�
  assert.deepEqual(collisions.slice(0,4),[])
  console.log('住宅、行道树与车辆',district.totals)
 })
+test('街边停放车辆和设施落在人行道上，转头、拉远和重建碰撞时保留全部占地',async()=>{
+ const {spots}=JSON.parse(await readFile('model/curbside.json','utf8'))
+ const street=camera(-235,1.7,-25.7,-265,1.7,-25.7)
+ const props=outside.children.filter(m=>m.userData.curb)
+ district.update(street,true,true)
+ assert.ok(props.length>=5&&spots.length>600)
+ assert.ok(props.some(m=>m.visible)&&props.every(m=>m.count<m.userData.transforms.length))
+ const lots=nav.streetPlan.curb
+ assert.equal(lots.length,spots.length)
+ const reversed=camera(-235,1.7,-25.7,-205,1.7,-25.7)
+ district.update(reversed,true,true)
+ // Like a visitor entering walk mode after orbiting around the district.
+ const after=new nav.constructor(root,gates)
+ assert.deepEqual(after.streetPlan.curb,lots)
+ for(const [,x,z,y] of spots)assert.equal(after.floorAt(x,z,y),null)
+ district.update(camera(17,1110,401,17,0,-91),true,true)
+ assert.ok(props.every(m=>!m.visible))
+ for(const [,x,z,y] of spots)assert.equal(after.floorAt(x,z,y),null)
+ const {nav:bare}=await campus({includeCurb:false})
+ for(const [,x,z,y] of spots){
+  const ground=bare.floorAt(x,z,y)
+  assert.ok(ground!==null&&Math.abs(ground-y)<.0002,[x,z,y,ground].join(','))
+ }
+ const bounds=props.flatMap(m=>m.userData.transforms.map(t=>rectangle(m,t)))
+ for(const [i,a] of bounds.entries())for(let j=0;j<i;j++){
+  const b=bounds[j]
+  if(a.max<b.min||b.max<a.min||Math.abs(a.c.z-b.c.z)>a.dz+b.dz)continue
+  assert.equal(overlaps(a,b),false)
+ }
+ district.update(street,true,true)
+})
+test('路沿两端有降坡，沿线每隔半米从人行道与车道两侧实走跨越',async()=>{
+ const {edges}=JSON.parse(await readFile('model/curbside.json','utf8'))
+ const {eyeHeight}=await source("export {eyeHeight} from './src/navigation.ts'")
+ const eye=new T.Vector3()
+ let n=0,maxStep=0
+ for(const [x,z,bx,bz] of edges){
+  const length=Math.hypot(bx-x,bz-z),u=(bx-x)/length,v=(bz-z)/length
+  for(let t=.5;t<=length-.46;t+=.5){
+   const a=x+t*u,b=z+t*v,target=.069+.063*Math.min(t,length-t,1)
+   assert.ok(Math.abs(nav.floorAt(a,b,.072)-target)<.003)
+   for(const sign of [-1,1]){
+    const startX=a+v*sign*.22,startZ=b-u*sign*.22
+    const floor=nav.floorAt(startX,startZ,.07)
+    assert.notEqual(floor,null)
+    eye.set(startX,floor+eyeHeight,startZ)
+    for(let i=0;i<11;i++){
+     const old=eye.y
+     if(!nav.move(eye,-v*sign*.04,u*sign*.04))assert.fail('路沿受阻 '+[a,b,sign,i])
+     maxStep=Math.max(maxStep,Math.abs(eye.y-old))
+    }
+    n++
+   }
+  }
+ }
+ assert.ok(n>20000&&maxStep<.074)
+ console.log(edges.length+' 段路沿，'+n+' 次跨越，最大高差 '+Math.round(maxStep*1000)+' 毫米')
+})
 test('切换周边只改变校外碰撞，切换树木不影响建筑，全景不加载窗格细部',()=>{
  const street=camera(-158,2,90.7,-198,2,90.7)
  const hall=nav.floorAt(-21,-145,.16)
@@ -201,14 +259,15 @@ test('行道树细节对准原树位，枝叶留出通行高度，鸟瞰和关�
 })
 
 test('橱窗与楼房窗格分开，切换夜景只更新附近店面的地面光照',()=>{
- const panes=[0,0,0],c=new T.Color()
+ const panes=[0,0,0,0,0],c=new T.Color()
  for(const m of outside.children){
   const {pane,color}=m.geometry?.attributes??{}
   if(!pane)continue
   for(let i=0;i<pane.count;i++){
    const kind=pane.getZ(i)
    if(!kind)continue
-   assert.ok(kind===1||kind===2)
+   assert.ok(kind>=1&&kind<=4)
+   if(kind>=3)assert.ok(m.userData.facade)
    assert.ok(Number.isFinite(pane.getW(i))&&pane.getY(i)>=0&&pane.getY(i)<=1)
    if(kind===2){
     assert.ok(pane.getX(i)>=0&&pane.getX(i)<=1)
@@ -217,7 +276,7 @@ test('橱窗与楼房窗格分开，切换夜景只更新附近店面的地面�
    panes[kind]++
   }
  }
- assert.ok(panes[1]>2000&&panes[2]>600)
+ assert.ok(panes[1]>2000&&panes[2]>600&&panes[3]>600&&panes[4]>50)
  const lights=district.shopLights
  assert.equal(lights.rows.reduce((s,row)=>s+row.shops.length*4,0),panes[2])
  const street=camera(-235,1.7,-25.7,-265,1.7,-25.7)
@@ -237,6 +296,28 @@ test('橱窗与楼房窗格分开，切换夜景只更新附近店面的地面�
  assert.deepEqual(lights.map.image.data,initial)
 })
 
+test('街边招牌、橱窗与夜间亮灯对应，卷帘门不产生假灯光',()=>{
+ for(const detail of outside.children.filter(o=>o.userData.facade)){
+  const house=outside.children.find(o=>o.name===detail.name.replace('街面细部','近邻住宅'))
+  assert.ok(house)
+  const stores=new Set()
+  for(const mesh of [house,detail]){
+   const {pane}=mesh.geometry.attributes
+   for(let i=0;i<pane.count;i++)if(pane.getZ(i)===2)stores.add(pane.getW(i))
+  }
+  const {pane,normal}=detail.geometry.attributes
+  let front=false
+  for(let i=0;i<pane.count;i++){
+   if(pane.getZ(i)<3)continue
+   assert.equal(stores.has(pane.getW(i)),pane.getZ(i)===3)
+   if(Math.abs(normal.getZ(i))>.85)front=true
+  }
+  if(front)for(const [i,placement] of detail.userData.transforms.entries()){
+   const base=house.userData.transforms[i]
+   for(const index of [12,14])assert.equal(Math.floor(placement.elements[index]),Math.floor(base.elements[index]))
+  }
+ }
+})
 test('每个街区视角均可落地并沿面向方向行走',()=>{
  assert.equal(new Set(districtViews.map(d=>d.key)).size,districtViews.length)
  for(const v of districtViews){

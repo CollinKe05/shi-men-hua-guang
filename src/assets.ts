@@ -3,32 +3,17 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import asset from './generated.json'
 
-function unpack(stream:ReadableStream<Uint8Array<ArrayBuffer>>){
- return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-}
-async function readFile(onProgress:(s:string)=>void){
+import {embeddedModel,downloadModel} from './model-download'
+export {ModelError} from './model-download'
+
+function readFile(onProgress:(s:string)=>void){
  const binary=document.getElementById('binary')
  if(binary){
-  const raw=atob(binary.textContent!.trim())
+  const data=binary.textContent!.trim()
   binary.remove()
-  const data=new Uint8Array(raw.length)
-  for(let i=0;i<raw.length;i++)data[i]=raw.charCodeAt(i)
-  return unpack(new Blob([data]).stream())
+  return embeddedModel(data,asset,onProgress)
  }
- const base=(import.meta.env.VITE_ASSET_BASE_URL||'/assets').replace(/\/+$/,'')
- const response=await fetch(base+'/'+asset.file,{mode:'cors',credentials:'omit'})
- if(!response.ok)throw Error('模型下载失败 '+response.status)
- if(!response.body)return unpack((await response.blob()).stream())
- let offset=0
- return unpack(response.body.pipeThrough(new TransformStream({
-  transform(value,controller){
-   offset+=value.byteLength
-   if(offset>asset.bytes)throw Error('校园文件长度与清单不符')
-   onProgress('载入校园 · '+Math.round(100*offset/asset.bytes)+'%')
-   controller.enqueue(value)
-  },
-  flush(){if(offset!==asset.bytes)throw Error('模型传输不完整，请刷新重试')}
- })))
+ return downloadModel(asset,import.meta.env.VITE_ASSET_BASE_URL||'',onProgress)
 }
 export async function readCampus(progress:(s:string)=>void){
  const [bytes]=await Promise.all([readFile(progress),MeshoptDecoder.ready])

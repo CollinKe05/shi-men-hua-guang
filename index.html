@@ -125,6 +125,7 @@
  <aside id="inset" class="surface" hidden aria-label="步行小地图">
   <button id="mapSize" aria-label="缩放小地图" aria-expanded="false" title="放大或缩小步行地图 (N)"><canvas id="walkMap"></canvas></button>
   <button id="mapFold" aria-label="收起步行小地图" title="收起或展开小地图"><svg><use href="#i-flat"/></svg></button>
+  <button id="copyView" type="button" aria-label="复制漫游视角" title="复制站位、朝向和光照 (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>复制视角</span></button>
  </aside>
  <section id="walkingTour" class="surface" hidden aria-label="步行带路">
   <div class="walkRoute"><strong id="routeNext">石门校门</strong><span id="remaining">天佑楼 202</span></div>
@@ -143,7 +144,7 @@
  <div id="scale"><output></output><div></div></div>
  <div id="walkpad" hidden><button data-key="KeyW">↑</button><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button></div>
  <div id="hint" class="surface" hidden></div>
- <div id="load"><div class="loading-wheel"></div><strong>石门华光</strong><span id="progress">正在展开黄岐本部</span></div>
+ <div id="load"><div class="loading-wheel"></div><strong>石门华光</strong><span id="progress" role="status">正在展开黄岐本部</span><button id="reloadModel" type="button" hidden>重新载入</button></div>
 </main>
 <aside id="panel" class="surface">
  <header>
@@ -199,17 +200,23 @@
   <p id="tripStatus" role="status" aria-live="polite"></p>
  </form>
 </dialog>
+<dialog id="viewDialog" aria-labelledby="viewTitle">
+ <div class="row"><h2 id="viewTitle">复制漫游视角</h2><button class="icon" id="closeView" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+ <p id="viewHelp"></p>
+ <input id="viewLink" type="text" readonly aria-label="视角链接" spellcheck="false">
+</dialog>
 <dialog id="about">
  <div class="row"><h2>模型说明</h2><button class="icon" id="closeInfo" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
  <p>范围为佛山市南海区石门中学黄岐本部，包括主校区、跨中北路宿舍区、洪湖路以南的飞鸿楼与运动场。</p>
  <p>以 2024 年校友日导览图为基准，参照公开地图、航拍和历年照片按米建模。楼高、立面、绿化、桥梁、雕像和亭子有推定成分。室内参考 2024 年招生问答、2025 和 2026 招生片及校园图集，未取得完整实测图纸。房间号、分隔、尺寸与大部分楼层用途仅供浏览。</p>
- <p>周边住宅参照路网、街区边界和航拍密度布置。单栋外形、楼高、车辆、花木、水鸟与鱼群均为示意。住宅仅建外部，校园内可进入的楼栋可在目录中查看楼层。</p>
+ <p>周边住宅参照路网、街区边界和航拍密度布置。单栋外形、楼高、店招、车辆、街边设施、花木、水鸟与鱼群均为示意。住宅和店铺仅建外部，校园内可进入的楼栋可在目录中查看楼层。</p>
  <p>平面视图可叠加 OpenStreetMap 原始建筑和校界。地图把个别楼群合成一个面，也漏掉了中部院落。模型按导览图与影像补齐，叠加层保留地图原始形状。</p>
  <h3>浏览操作</h3>
  <p>选择“漫游”，拖动或按 Q、E 转头。按 WASD、方向键或屏幕箭头行走，Shift 加速。双击地面可向前走一段，按 Esc 停下。沿外廊找门牌，在半层平台转弯上楼，穿过门洞就能进教室。</p>
  <p>按 N 放大小地图。橙色“门”标出出口。按 F 查看楼层图，再按 F 返回原位。按 H 回到全校，M 查看平面，L 切换地标，T 切换植被。</p>
  <p>漫游时点“带路”或按 G，选择景点或楼层房间，即可从当前位置出发。途中可暂停，按方向键或拖动画面可接手自由步行。</p>
  <p>选择“周边”，点击下方地点名，或用左右方向键换视角。点“落地漫游”可在附近步行。小地图会显示街巷、住宅、停放的车辆和回校路线。</p>
+ <p>步行时点小地图右下角的链接图标或按 C，可以复制站位、朝向和光照。打开链接后，可从这个位置自由行走。离线版只复制视角参数。</p>
  <p>点太阳图标调整时刻、云量、晚霞浓度和太阳方位。点“播放”可以看日出日落，暂停后可复制浏览器地址分享当前光照。水面会映出云层、建筑与街景。时间和天气均为模拟。</p>
  <p>按 R 切换光追。光追在静止时逐步累积采样，移动时恢复实时画面。远处植被简化，显存需求因视角而异。设备不支持时可继续使用常规画面。</p>
  <p>地图数据 © OpenStreetMap 贡献者，遵循 ODbL 1.0。环境纹理来自 Poly Haven，采用 CC0。浏览器使用 Three.js、meshoptimizer、three-mesh-bvh 和 three-gpu-pathtracer。本站为非官方参考模型。</p>

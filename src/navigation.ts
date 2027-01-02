@@ -3,7 +3,7 @@ import {MeshBVH,CENTER} from 'three-mesh-bvh'
 import {hinges,entries,buildings,toLocal,fromLocal,type Point,type Wing,type Room} from './plans'
 import type {Obstacle} from './interior-kit'
 
-export type StreetPlan={homes:Obstacle[];cars:Obstacle[]}
+export type StreetPlan={homes:Obstacle[];cars:Obstacle[];curb:Obstacle[]}
 type Gate={node:T.Group;sign:number;closed:number;origin:Point;length:number;amount:number}
 export const eyeHeight=1.64
 const entryAngle=.766
@@ -73,7 +73,7 @@ function collect(root:T.Object3D){
  // not build a second, unindexed 9-number array for every campus triangle.
  type Body={x:number;z:number;radius:number;foliage:boolean;street:boolean;width:number;depth:number;angle:number}
  const district=root.children.find(l=>l.name.startsWith('13'))
- const lots:StreetPlan={homes:[],cars:[]}
+ const lots:StreetPlan={homes:[],cars:[],curb:[]}
  const hard:T.Mesh[]=[],nearby:T.Mesh[]=[],liquid:T.Mesh[]=[],items=new Map<number,Body[]>()
  const inst=new T.Matrix4(),v=new T.Vector3(),xAxis=new T.Vector3(),zAxis=new T.Vector3()
  const cell=(x:number,z:number)=>Math.floor(x/5)*8192+Math.floor(z/5)
@@ -85,11 +85,11 @@ function collect(root:T.Object3D){
   if(o instanceof T.InstancedMesh){
    if(o.name.startsWith('灌丛')||o.name.startsWith('花灌木')||o.userData.proxy)return
    const foliage=name==='植被'||o.userData.tree===true
-   const bench=/长凳|木凳|近邻住宅|街边车辆|树池|绿篱/.test(o.name)
-   const index=o.name.includes('近邻住宅')?lots.homes:o.name.includes('街边车辆')?lots.cars:undefined
+   const bench=o.userData.curb||/长凳|木凳|近邻住宅|街边车辆|树池|绿篱/.test(o.name)
+   const index=o.userData.curb?lots.curb:o.name.includes('近邻住宅')?lots.homes:o.name.includes('街边车辆')?lots.cars:undefined
    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
    const bounds=o.geometry.boundingBox!
-   for(let i=0;i<(o.userData.feet?.length??o.count);i++){
+   for(let i=0;i<(o.userData.transforms?.length??o.userData.feet?.length??o.count);i++){
     if(o.userData.transforms)inst.copy(o.userData.transforms[i])
     else o.getMatrixAt(i,inst)
     inst.premultiply(o.matrixWorld)
@@ -168,6 +168,11 @@ export class CampusNav {
  vegetation=true
  constructor(root:T.Group,private gates:Gates){this.data=collect(root)}
  get streetPlan(){return this.data.surroundings?this.data.lots:undefined}
+ // Use the same triangle index as footsteps. The district is streamed in
+ // batches, so enumerating its visible meshes would miss the street bed.
+ streetTarget(ray:T.Ray,far=Infinity){
+  return this.data.surroundings?.raycastFirst(ray,T.DoubleSide,0,far)?.point
+ }
  private occupied(x:number,y:number,z:number){
   if(this.gates.intersects({x,z}))return true
   if(y<2.81&&this.data.street(x,z,this.vegetation))return true

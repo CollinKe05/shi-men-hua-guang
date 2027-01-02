@@ -1,6 +1,6 @@
 {
   "name": "shimen-huaguang",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -15,6 +15,7 @@
     "offline": "node tools/offline.mjs",
     "rooms": "node tools/texture-maps.mjs && node tools/interior-data.mjs",
     "routes": "npm run assets && node tools/walknet.mjs",
+    "curb": "npm run assets && node tools/curbside.mjs",
     "validate": "node tools/validate-glb.mjs",
     "package": "npm run build && npm run offline && node tools/release.mjs",
     "pages:dev": "wrangler pages dev dist",

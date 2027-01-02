@@ -8,7 +8,7 @@ import {relative,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:8788')
-const {file, bytes} = JSON.parse(await readFile('src/generated.json', 'utf8'))
+const {file, bytes, unpacked} = JSON.parse(await readFile('src/generated.json', 'utf8'))
 const mime = {html:'text/html', js:'javascript', css:'text/css', bin:'application/octet-stream', txt:'text/plain'}
 const root = new URL('../dist/', import.meta.url)
 let count=0, total=0, modelFound=false
@@ -32,6 +32,7 @@ for (const key of (await readdir(root, {recursive:true, withFileTypes:true})).fi
   assert.equal(body.length,bytes)
   assert.equal('campus-'+createHash('sha256').update(body).digest('hex').slice(0,12)+'.bin',file)
   const raw=gunzipSync(body)
+  assert.equal(raw.length,unpacked)
   assert.equal(raw.toString('ascii',0,4),'glTF')
   assert.equal(raw.readUInt32LE(8),raw.length)
   console.log(file,'解压与完整性校验通过')

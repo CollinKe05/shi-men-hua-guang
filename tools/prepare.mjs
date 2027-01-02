@@ -53,7 +53,7 @@ if(prev.signature===signature && (await stat(join(root,prev.file)).catch(()=>nul
  const materials=new Set(proof.getRoot().listMaterials().map(m=>m.getName()))
  for(const name of ['水面','花瓣','树冠','枝叶','街墙','鱼鳞','羽毛','廊窗','外窗'])if(!materials.has(name))throw new Error('压缩后材质丢失 '+name)
  const file='campus-'+hash(out)+'.bin'
- const entry={file,bytes:out.length,signature,triangles:meshes.flatMap(m=>m.listPrimitives()).reduce((s,p)=>s+p.getIndices().getCount()/3,0)}
+ const entry={file,bytes:out.length,unpacked:glb.length,signature,triangles:meshes.flatMap(m=>m.listPrimitives()).reduce((s,p)=>s+p.getIndices().getCount()/3,0)}
  await writeFile(join(root,file),out)
  await writeFile(meta,JSON.stringify(entry)+'\n')
  // Only remove stale hash-named outputs of this tool.

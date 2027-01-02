@@ -83,6 +83,7 @@ h2{font-size:17px;font-weight:700}#dismiss,#closeInfo{margin-left:auto;width:26p
 #focus:not([hidden])~#status{display:none}
 #load{position:absolute;inset:0;display:flex;z-index:10;background:#eaf0ec;flex-direction:column;align-items:center;justify-content:center;color:#245444;gap:12px;text-align:center;padding:15px}
 #progress{max-width:480px;font-size:13px;line-height:1.8;color:#687d73}
+#reloadModel{padding:10px 24px;border-radius:10px;background:var(--accent);color:white;font-weight:600}
 .loading-wheel{width:33px;height:33px;border-radius:50%;border:3px solid #ccddd3;border-top-color:var(--accent);animation:roll .9s linear infinite;margin-bottom:6px}
 @keyframes roll{to{transform:rotate(360deg)}}
 #hint{position:absolute;left:50%;top:89px;transform:translateX(-50%);width:max-content;max-width:88%;padding:9px 14px;font-size:13px;pointer-events:none}

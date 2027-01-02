@@ -144,6 +144,7 @@ export class WalkMap{
    const houses=footprints(lots.homes)
    g.fill(houses);g.stroke(houses)
    g.fillStyle='#859698';g.fill(footprints(lots.cars))
+   if(this.large){g.fillStyle='#8e7660';g.fill(footprints(lots.curb))}
    line(district.bridge,18.5,'#fcf7e6');line(district.bridge,15.7,'#a4b1aa')
    if(!close){
     marks.push({x:district.park[0],z:district.park[1],text:'河畔花园'},{x:129,z:-325,text:'码头'},

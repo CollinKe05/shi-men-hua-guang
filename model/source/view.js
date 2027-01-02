@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-import {readCampus,daylight} from '../../src/assets.ts';
+import {readCampus,daylight,ModelError} from '../../src/assets.ts';
 import {buildings,makeFloor,fromLocal,toLocal,roomLabel,reference,meshSelection} from '../../src/plans.ts';
 import {Walkthrough} from '../../src/walkthrough.ts';
 import {FloorIndex} from '../../src/section.ts';
@@ -8,6 +8,7 @@ import {StructureLOD} from '../../src/structure-lod.ts';
 import {ClassWalk,DormWalk} from '../../src/route.ts';
 import {setupGuide} from '../../src/guide-panel.ts';
 import {WalkMap,streetName} from '../../src/walk-map.ts';
+import {packView,unpackView,checkLanding,publicViewLink} from '../../src/walk-link.ts';
 import {ReflectedWater} from '../../src/water.ts';
 import {solarAt,readSun,writeSun,sunlightPanel} from '../../src/sun.ts';
 import {SkyView,EveningLights} from '../../src/sky.ts';
@@ -442,6 +443,7 @@ function labels(){
 const initialLocation=location.hash;
 function readLocation(hash=initialLocation){
  const args=new URLSearchParams(hash.slice(1)),name=args.get('place'),floor=Number(args.get('floor'));
+ if(args.get('view')==='walk'){restoreView(args);return}
  if(['time','sun','glow','clouds'].some(k=>args.has(k))){
   clock=readSun(args);sunPanel.update(clock);configureLight();
  }
@@ -474,6 +476,53 @@ function setLocation(place,floor,room,near=false,onFoot=false){
 function setHash(args){
  writeSun(args,clock);
  try{history.replaceState({},'',args.size?'#'+args.toString():location.href.split('#')[0])}catch{}
+}
+function restoreView(args){
+ const v=unpackView(args);
+ if(rayMode)stopTracing();
+ overview(true);
+ if(!v){tip('视角参数无效，已回到全校鸟瞰。');return}
+ const prior={plant,neighbors,open:gates.wanted};
+ function layers(trees,blocks,open){
+  plant=trees;neighbors=blocks;
+  vegetation.visible=plant;toggle('toggleTrees',plant);toggle('toggleDistrict',neighbors);
+  district.update(camera,neighbors,plant,sun.haze,sun.street);
+  gates.wanted=open;gates.tick(1);updateGateUI();
+  water.invalidate();renderer.shadowMap.needsUpdate=true;
+ }
+ layers(v.trees,v.neighbors,v.open);
+ startWalking();
+ if(!checkLanding(v.eye,nav,stream)){
+  layers(prior.plant,prior.neighbors,prior.open);
+  nav.vegetation=plant;
+  tip('这个位置无法落脚，已回到全校鸟瞰。',4100);request();return;
+ }
+ clock=readSun(args);sunPanel.update(clock);
+ walk=true;flat=false;manual=true;jump=null;keys.clear();controls.enabled=false;
+ mode('walk');fold(mobile()||v.folded);
+ camera=persp;camera.fov=v.fov;camera.near=.045;camera.far=1160;camera.updateProjectionMatrix();
+ walker.copy(v.eye);camera.position.copy(walker);az=v.az;pit=v.pit;
+ nearby();setEye();configureLight();lastTime=performance.now();
+ setHash(packView(v,clock));
+}
+async function copyView(){
+ if(!walk||!ready)return;
+ const args=packView({eye:walker,az,pit,fov:camera.fov,trees:plant,neighbors,open:gates.wanted,
+  folded:document.body.classList.contains('folded')},clock);
+ const link=publicViewLink(args,new URL(location.href));
+ if(!guide)setHash(args);
+ const offline=link.startsWith('#');
+ try{
+  await navigator.clipboard.writeText(link);
+  tip(offline?'已复制视角参数，接在校园网址后即可打开。':'已复制漫游链接，打开后可从这里继续走。',3600);
+  $('copyView').classList.add('copied');
+  setTimeout(()=>$('copyView').classList.remove('copied'),1850);
+ }catch{
+  $('viewHelp').textContent=offline?'复制下方参数，接在校园网址或离线文件地址后。':'复制下方链接，可以从当前站位和朝向继续漫游。';
+  $('viewLink').value=link;
+  if(!$('viewDialog').open)$('viewDialog').showModal();
+  $('viewLink').select();
+ }
 }
 function installRooms(){
  const select=$('building');
@@ -1012,8 +1061,9 @@ function pickScene(e,click=false){
   }
   return;
  }
- const hit=ray.intersectObjects(hitObjects,false)[0];if(!hit)return;
+ const hit=ray.intersectObjects(hitObjects,false)[0];
  if(click){
+  if(!hit)return;
   const name=hit.object.userData.owner;
   if(!name)return;
   if(hit.object.name.startsWith('铁门')||hit.object.parent?.name.startsWith('铁门')){
@@ -1023,18 +1073,20 @@ function pickScene(e,click=false){
   if(!walk)selectPOI(byName(name));
   return;
  }
+ const point=(walk&&nav?nav.streetTarget(ray.ray,hit?.distance):null)??hit?.point;
+ if(!point)return;
  stopTour();manual=true;clearFocus();
  if(walk){
-  const dx=hit.point.x-camera.position.x,dz=hit.point.z-camera.position.z;
+  const dx=point.x-camera.position.x,dz=point.z-camera.position.z;
   const factor=Math.min(1,12/Math.max(.01,Math.hypot(dx,dz)));
   walkTarget={x:walker.x+dx*factor,z:walker.z+dz*factor};
   lastTime=performance.now();drawSoon();
  }else if(flat){
-  const v=hit.point.clone().setY(0).sub(controls.target);
+  const v=point.clone().setY(0).sub(controls.target);
   ortho.position.add(v);controls.target.add(v);zoom(1.96);
  }else{
   const a=controls.getAzimuthalAngle(),d=persp.position.distanceTo(controls.target);
-  pose(hit.point.clone(),clamp(d*.425,10,175),180-a/rad,clamp(90-controls.getPolarAngle()/rad,21,73));
+  pose(point.clone(),clamp(d*.425,10,175),180-a/rad,clamp(90-controls.getPolarAngle()/rad,21,73));
  }
 }
 function registerInputs(){
@@ -1116,6 +1168,8 @@ function registerInputs(){
  },low?280:mobile()||integrated?160:100);
  sunPanel.update(clock);
  $('save').onclick=screenshot;
+ $('copyView').onclick=copyView;
+ $('closeView').onclick=()=>$('viewDialog').close();
  $('dismiss').onclick=()=>{stopTour();clearFocus();setLocation();manual=true};
  $('closeup').onclick=()=>selectPOI(chosen,$('closeup').dataset.near!=='y');
  $('tour').onclick=()=>{if(tour>=0){stopTour();return}runTour()};
@@ -1127,7 +1181,7 @@ function registerInputs(){
  $('information').onclick=()=>{stopTour();$('about').showModal()};
  $('closeInfo').onclick=()=>$('about').close();
  window.addEventListener('keydown',e=>{
-  if(['INPUT','SELECT'].includes(e.target.tagName)||$('about').open||$('wayfinder').open||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(['INPUT','SELECT'].includes(e.target.tagName)||$('about').open||$('wayfinder').open||$('viewDialog').open||e.ctrlKey||e.metaKey||e.altKey)return;
   const id=e.code;
   if(walk&&['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(id)){
    walkTarget=null;
@@ -1138,6 +1192,7 @@ function registerInputs(){
   if(e.repeat)return;
   if(area>=0&&(id==='ArrowRight'||id==='ArrowLeft')){e.preventDefault();showArea(area+(id==='ArrowRight'?1:-1));return}
   if(id==='KeyG'&&walk){openTrip();return}
+  if(id==='KeyC'&&walk){copyView();return}
   if(id==='Escape'){
    if(walkTarget){walkTarget=null;return}
    if(walk&&walkMap?.large){walkMap.expand();return}
@@ -1170,8 +1225,11 @@ function registerInputs(){
 }
 load().catch(e=>{
  console.error(e);
- $('load').querySelector('strong').textContent='当前环境无法显示三维场景';
+ const download=e instanceof ModelError;
+ $('load').querySelector('strong').textContent=download?'未能载入校园模型':'当前环境无法显示三维场景';
  $('load').querySelector('.loading-wheel').hidden=true;
- $('progress').textContent='请在支持 WebGL 2 的新版 Edge 或 Chrome 中打开，或先查看同目录的预览图。'+String(e.message||e).slice(0,88);
+ $('progress').textContent=download?e.message:'请在支持 WebGL 2 的新版 Edge 或 Chrome 中打开，或先查看同目录的预览图。'+String(e.message||e).slice(0,88);
+ $('reloadModel').hidden=false;
+ $('reloadModel').onclick=()=>location.reload();
 });
 
